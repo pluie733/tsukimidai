@@ -1,5 +1,5 @@
 (function(){'use strict';
-const VER='1.1.3';
+const VER='1.1.4';
 /* ================= utils ================= */
 const $=(s,r)=>(r||document).querySelector(s), $$=(s,r)=>Array.from((r||document).querySelectorAll(s));
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -754,28 +754,27 @@ app('film',{t:'胶片机',e:'FILM',icon:'film',render(v,P){const rs=filmState();
  v.every(()=>{$$('.dl',v.body).forEach(e=>{const t=+e.dataset.t;if(Date.now()>=t)v.refresh();else e.textContent=relLeft(t-Date.now())})},20000);
  v.cta(null)}});
 
-/* ================= 旧书：公有领域的书 + 原创的摘句与复述 ================= */
+/* ================= 旧书：全部为月見台原创的小书（虚构作者） ================= */
 const BOOKS=[
- {k:'fusheng',t:'浮生六记',a:'沈复',y:'清 · 1808',c:'w',blurb:'一个普通读书人写他和妻子芸的小日子：煮茶、种花、借来的月光。',pages:['开头一句很朴素：“余生乾隆癸未冬十一月二十有二日。”像在冬天里，慢慢点起一盏灯。','沈复写芸把茶叶包在纱囊里，放进傍晚将合的荷花心，第二天清晨取出来煮水。茶里便有了荷香。','他们没什么钱，却会把日子过得很讲究：用竹子做屏，在屏上种花，风一吹满屋都是影子。','后来的日子越来越难。书里没有大声哭，只有一句一句的“记”。','读到最后会觉得，所谓“浮生”，就是这些很小、很亮、留不住的事。']},
- {k:'taoan',t:'陶庵梦忆',a:'张岱',y:'明末清初',c:'g',blurb:'一个人在晚年回忆他年轻时见过的繁华，像翻一本旧相册。',pages:['《湖心亭看雪》：“崇祯五年十二月，余住西湖。大雪三日，湖中人鸟声俱绝。”','他半夜划一只小船去看雪，以为只有自己，没想到亭子里早已有人在煮酒。','“湖上影子，惟长堤一痕、湖心亭一点、与余舟一芥。”整片天地，只剩几个小点。','舟子嘀咕：“莫说相公痴，更有痴似相公者。”','张岱写的都是消失了的东西：灯、戏、茶、雪。写下来，它们就又活了一次。']},
- {k:'shishuo',t:'世说新语',a:'刘义庆',y:'南朝宋',c:'d',blurb:'魏晋人的小故事集，短到只有几行，却很有风度。',pages:['王子猷住在山阴，夜里大雪，醒来开门，叫人斟酒，四望一片皎然。','他忽然想起朋友戴安道，便连夜乘小船去找他。','走了一夜，到了门口，却没有进去，转身就回来了。','别人问他为什么，他说：“吾本乘兴而行，兴尽而返，何必见戴？”','有时候去见一个人，路上的那场雪，已经是全部了。']},
- {k:'makura',t:'枕草子',a:'清少纳言',y:'平安时代',c:'w',blurb:'一位宫廷女官的随笔，列了许多“喜欢的”和“讨厌的”东西。',pages:['（复述）她说四季各有最好的时刻：春天是黎明，夏天是夜晚，秋天是黄昏。','冬天最好是清晨。下了雪自不必说，就算只是一层白霜，冷得刚刚好，也让人喜欢。','人们匆匆生起炭火，捧着炭盆穿过走廊，那样子很有冬天的味道。','可到了中午，暖和起来，炭盆里只剩白灰，就有点扫兴了。','她的书像一本清单，列满了一个人的偏爱。读着读着，就想列一张自己的。']},
- {k:'tsure',t:'徒然草',a:'吉田兼好',y:'镰仓时代',c:'g',blurb:'一位隐居的法师，闲来无事，把想到的事一条一条写下来。',pages:['（复述）开头他说：整天无所事事，对着砚台，把心里一闪而过的念头随手写下，写着写着，竟有些奇怪地出神。','他说，花不一定要看盛开的，月亮也不一定要看圆的。','隔着雨想念月亮，关在屋里不知春天走到了哪里，也别有一番滋味。','他还说，正因为世事无常，才显得一切珍贵。','这本书像一个很会聊天的长辈，话不多，却总说到心里去。']},
- {k:'ginga',t:'银河铁道之夜',a:'宫泽贤治',y:'1934',c:'d',blurb:'少年乔凡尼在星祭之夜，坐上了一列开往银河的火车。',pages:['（复述）课堂上老师问：银河其实是什么？乔凡尼知道答案，却说不出口。','星祭的晚上，他一个人跑上山丘，躺在草地上看天。','忽然，一列小火车出现了，他发现自己正坐在车厢里，对面是好朋友柯贝内拉。','车窗外是发光的河、白色的十字架、会唱歌的鸟。他们一站一站地往前开。','最后只剩下他一个人。他终于明白，有些旅程，只能陪一段。']},
- {k:'neko',t:'我是猫',a:'夏目漱石',y:'1905',c:'w',blurb:'一只没有名字的猫，冷眼看着一位教师和他的朋友们。',pages:['（复述）“我是猫，还没有名字。”——故事就这样开始。','它记得自己最早是在一个昏暗潮湿的地方喵喵叫，后来被扔到了竹林边。','它溜进了一位中学教师的家，赖着不走，主人也就懒得赶了。','主人自以为很有学问，其实每天在书房里睡午觉，口水滴在书上。','猫看人类，觉得他们又忙又傻。可它还是每天趴在主人旁边。']},
- {k:'kusamakura',t:'草枕',a:'夏目漱石',y:'1906',c:'g',blurb:'一位画家走进山里，想躲开世俗，却在温泉旅馆遇见了奇怪的女子。',pages:['（复述）画家一边爬山一边想：讲道理，处处碰壁；讲感情，随波逐流；坚持己见，又活得憋屈。人世真难住。','既然难住，就想搬到容易一点的地方去。可哪里都是人世。','于是只好把难住的地方，变得稍微舒服一点——这就是诗和画的用处。','山里下起雨来，他躲进茶店，老婆婆端来一杯茶。','这本书没有什么情节，像一次很长的散步。']},
- {k:'sangetsu',t:'山月记',a:'中岛敦',y:'1942',c:'d',blurb:'一个心高气傲的诗人，在月夜的山林里变成了老虎。',pages:['（复述）李徵年轻时才华出众，却不愿屈居人下，辞官回家专心写诗。','诗没有写出名堂，生活越来越窘迫，他的心也越来越乖张。','一次出差的夜里，他发了狂，冲进山里，再也没有回来。','一年后，他的老朋友袁傪在山路上遇到一只老虎。老虎认出了他，躲进草丛，用人的声音说话。','月光下，老虎请朋友记下他的诗，然后长啸一声，消失在山里。']},
- {k:'anne',t:'绿山墙的安妮',a:'L. M. 蒙哥马利',y:'1908',c:'w',blurb:'一个爱说话、爱想象的红发孤女，来到了绿山墙农舍。',pages:['（复述）马修和玛丽拉兄妹想领养一个男孩帮忙干农活，车站上等着的却是安妮。','她一路上不停地说话，给路边的湖起名叫“闪光的湖”。','玛丽拉本来想把她送回去，却在一个晚上改变了主意。','安妮总是闯祸：把头发染成了绿色，请朋友喝了“果汁”结果是葡萄酒。','可她让那座安静的房子，第一次有了笑声。']},
- {k:'willow',t:'柳林风声',a:'肯尼斯 · 格雷厄姆',y:'1908',c:'g',blurb:'鼹鼠、河鼠、獾和蟾蜍先生在河边的冒险。',pages:['（复述）春天，鼹鼠正在打扫洞穴，忽然扔下扫帚，跑到了地面上。','他第一次看见河，河鼠划着小船过来，邀请他一起野餐。','冬天，他们在雪夜的野林里迷了路，敲开了獾先生温暖的家门。','炉火、热汤、毛毯——獾先生的家像一个被雪埋住的拥抱。','蟾蜍先生则一直在闯祸，因为他太爱汽车了。']},
- {k:'walden',t:'瓦尔登湖',a:'梭罗',y:'1854',c:'w',blurb:'一个人在湖边自己盖了木屋，住了两年零两个月。',pages:['（复述）他说，他到林中去，是想从容地生活，只面对生活最基本的部分。','他自己砍树、盖屋、种豆子，把每一笔花费都记在账上。','冬天湖面结冰，他凿开冰面取水，看见水底绿色的光。','夜里他听见冰在湖面上发出低低的轰鸣，像湖在翻身。','他说，一个人富有，在于他能放下多少东西。']},
- {k:'match',t:'安徒生童话',a:'安徒生',y:'1835–1872',c:'d',blurb:'人鱼、锡兵、丑小鸭，和那个在雪夜里划亮火柴的小女孩。',pages:['（复述）年终的夜里，一个小女孩光着脚，在雪地里卖火柴。','她太冷了，划亮一根火柴：眼前出现了一只温暖的大铁炉。','第二根火柴：一桌丰盛的晚餐。第三根：一棵挂满蜡烛的圣诞树。','第四根火柴里，最疼爱她的奶奶出现了。她把剩下的火柴全都划亮。','这个故事很冷。所以读完以后，要记得去捧一杯热的东西。']},
- {k:'women',t:'小妇人',a:'奥尔科特',y:'1868',c:'g',blurb:'马奇家的四姐妹，在战争年代的冬天里一起长大。',pages:['（复述）圣诞节前，四姐妹围在炉火边抱怨：“没有礼物的圣诞节，算什么圣诞节。”','她们每人只有一块钱，本来想给自己买东西，最后都给妈妈买了礼物。','圣诞早晨，她们又把丰盛的早饭，送给了更穷的邻居。','乔想当作家，梅格想要漂亮衣服，贝丝爱弹琴，艾米爱画画。','她们吵架、和好、长大。炉火一直很暖。']},
- {k:'tangshi',t:'唐诗里的冬天',a:'白居易 等',y:'唐',c:'w',blurb:'几首写冬天的唐诗。很短，适合在炉边慢慢念。',pages:['白居易《问刘十九》：“绿蚁新醅酒，红泥小火炉。晚来天欲雪，能饮一杯无？”','柳宗元《江雪》：“千山鸟飞绝，万径人踪灭。孤舟蓑笠翁，独钓寒江雪。”','刘长卿《逢雪宿芙蓉山主人》：“日暮苍山远，天寒白屋贫。柴门闻犬吠，风雪夜归人。”','杜甫《绝句》：“窗含西岭千秋雪，门泊东吴万里船。”','岑参：“忽如一夜春风来，千树万树梨花开。”冬天的雪，被看成了春天的花。']},
- {k:'menghua',t:'东京梦华录',a:'孟元老',y:'南宋',c:'d',blurb:'一个人回忆北宋汴京的繁华：夜市、灯会、吃不完的小吃。',pages:['（复述）作者在南渡之后，回想起年轻时住过的东京汴梁，提笔写下这本书。','那里的夜市要到三更才散，五更又开始了早市。','冬天的街上，卖的是姜豉、抹脏、红丝、批切羊头。光是名字就很热闹。','到了正月十五，满城张灯，人们一直玩到天亮。','繁华都过去了。可这本书一打开，夜市的灯就又亮了。']}];
+ {k:"xueye",t:"雪夜的邮差",a:"栗原 灯",y:"月見台文库 · 原创",c:"w",blurb:"一个只在下雪的夜里送信的邮差，和他从来没见过的收信人。",pages:["镇上的邮差只在下雪的夜里出门。", "他的包里总有一封信，写着同一个地址：坡道尽头，第三盏路灯下。", "那里没有房子，只有一棵很老的山茶。", "他每年都把信放在树下，第二天信就不见了。", "后来他想，收信的人大概不需要回信。被等着，已经是回音了。"]},
+ {k:"dengta",t:"冬天的灯塔看守",a:"海野 澄",y:"月見台文库 · 原创",c:"g",blurb:"一座废弃的灯塔，一个每晚去点灯的老人。",pages:["灯塔十年前就不用了，船都改走了新的航线。", "可是老人每天傍晚还是爬上去，把灯点亮。", "有人问他为什么，他说：万一呢。", "某个起雾的晚上，一条迷路的小渔船循着光，慢慢靠了岸。", "老人什么也没说，只是把热水壶递了过去。"]},
+ {k:"kissa",t:"巷尾的咖啡馆",a:"白石 小枝",y:"月見台文库 · 原创",c:"d",blurb:"一家只有四个座位的咖啡馆，每位客人都带着一个没讲完的故事。",pages:["店里只有四个座位，老板总是只煮三杯。", "第四个座位，留给“会来的人”。", "第一个冬天，没有人来坐。", "第二个冬天，一个女孩推门进来，说她在找一家记不清名字的店。", "老板煮了第四杯，说：就是这里。"]},
+ {k:"maozi",t:"一只猫的冬天手账",a:"月見台文库",y:"月見台文库 · 原创",c:"w",blurb:"一只猫用爪印写下的十二月：晒太阳、偷毛线、看雪。",pages:["十二月一日。今天的太阳在窗台上，我在太阳上。", "十二月五日。主人织了一条围巾，我帮她把毛线球推到了床底下。", "十二月十日。第一场雪。我用爪子碰了一下，很冷，决定不出门。", "十二月二十日。主人回来得很晚，我在门口等了她一会儿。只是一会儿。", "十二月三十一日。今年也是很好的一年。明年请继续给我留窗台。"]},
+ {k:"tiedao",t:"开往月亮的末班车",a:"星野 行",y:"月見台文库 · 原创",c:"g",blurb:"深夜十二点零七分，月見台车站会多出一班车。",pages:["时刻表上没有这班车，可是每到零点零七分，站台的灯会亮一下。", "少年在那天晚上错过了末班车，坐在长椅上发呆。", "一列很旧的电车慢慢停下，车门开了，里面空无一人。", "车窗外的城镇越来越小，月亮越来越大。", "他醒来时还在长椅上，口袋里多了一张写着“月面前”的车票。"]},
+ {k:"huaping",t:"花瓶里的四季",a:"野原 茜",y:"月見台文库 · 原创",c:"d",blurb:"一个花店学徒，用一只旧花瓶记下了一整年。",pages:["春天，她在瓶里插了一枝还没开的樱花。", "夏天是一把向日葵，重得瓶子差点倒了。", "秋天她插了几根芒草，客人说像月光。", "冬天什么花也没有，她就放了一枝带雪的松。", "师傅说：花瓶不挑花，它只是一直在那里等。"]},
+ {k:"shudian",t:"旧书店的第一百本书",a:"古川 纸",y:"月見台文库 · 原创",c:"w",blurb:"旧书店老板约定：卖出第一百本书那天，就关门去旅行。",pages:["他把卖出的每一本书都记在一个小本子上。", "第九十九本，是一本没有封面的诗集。", "第一百本迟迟没有卖出去，冬天就这样过去了一半。", "一个小孩拿着零花钱来，买走了一本图画书。", "那天他没有关门。他在本子上写：第一百零一本，明天见。"]},
+ {k:"yuyin",t:"雨音收藏家",a:"水无月 遥",y:"月見台文库 · 原创",c:"g",blurb:"一个会把雨声装进瓶子里的人。",pages:["她有很多玻璃瓶，每个瓶子里装着不同的雨。", "屋檐的雨，伞上的雨，落在旧铁皮桶里的雨。", "睡不着的晚上，她会打开一个瓶子，听一会儿。", "有一天，一个孩子问她：有没有装着雪的瓶子？", "她想了很久，说：雪太安静了，装不住。"]},
+ {k:"xiaozhen",t:"小镇的最后一场烟火",a:"夏目 灯里",y:"月見台文库 · 原创",c:"d",blurb:"烟火师傅退休前，想放一场谁也没见过的烟火。",pages:["那是镇上烟火大会的最后一年。", "师傅说，他想放一朵“不会消失的花”。", "大家都不明白，直到最后一发烟火升上天空。", "它开得很慢，很小，像一朵蒲公英，然后变成了满天的星星。", "后来人们说，那天之后，镇上的星星好像多了一颗。"]},
+ {k:"baihua",t:"白昼的天文台",a:"天川 昴",y:"月見台文库 · 原创",c:"w",blurb:"一个白天开放的天文台，看的是看不见的星星。",pages:["馆长说，白天也有星星，只是太亮了，看不到。", "来的人很少，大多是迷路的游客。", "他会给每个人一张纸，请他们画下自己想象中的星座。", "墙上贴满了奇怪的星座：一只打哈欠的狗，一碗面，一把伞。", "馆长说，这些比真的星座更好记。"]},
+ {k:"mianbao",t:"早上五点的面包店",a:"麦田 秋",y:"月見台文库 · 原创",c:"g",blurb:"整条街还在睡觉的时候，只有一扇窗亮着。",pages:["面包店的灯每天五点亮起。", "送报纸的少年总会在窗前停一下，闻一闻。", "有一天，窗台上放着一个刚出炉的小面包，旁边写着：给早起的人。", "少年第二天在窗台上放了一份报纸。", "从那以后，那扇窗前每天早上都有一次小小的交换。"]},
+ {k:"xuexiao",t:"雪国的课堂",a:"雪村 一叶",y:"月見台文库 · 原创",c:"d",blurb:"一所只剩三个学生的山间小学，和最后一个冬天。",pages:["学校明年就要合并了。", "老师决定，最后一个冬天每天只上一节课：看窗外。", "第一天看雪，第二天看鸟，第三天看一棵树慢慢变白。", "学生们写了很多观察日记，最后订成了一本书。", "书的最后一页写着：谢谢窗户。"]},
+ {k:"mixin",t:"寄给未来的明信片",a:"邮野 纺",y:"月見台文库 · 原创",c:"w",blurb:"月見台邮局有一个特别的邮筒：投进去的信，十年后才会寄出。",pages:["邮筒是红色的，比普通的邮筒小一点。", "人们往里面投给十年后的自己的信。", "有一个老人每年都来投一封，收信人写的是“明年的春天”。", "邮局的人问他，春天要怎么收信？", "他笑着说，等花开了，它就收到了。"]},
+ {k:"denghuo",t:"灯火通明的夜市",a:"宵宫 夜",y:"月見台文库 · 原创",c:"g",blurb:"冬天的夜市里，每个摊位都卖一种温暖的东西。",pages:["第一个摊位卖烤红薯，纸袋捧在手里很烫。", "第二个摊位卖热的甜酒，杯子上有一圈白气。", "第三个摊位什么都不卖，只放着一个火炉，谁都可以去烤手。", "摊主说，冬天最好卖的，其实是一小会儿的暖和。", "收摊的时候，他把炉子里最后一块炭，送给了路过的猫。"]}
+];
 const BOOK_OWNER=['“这本，前一位主人在书页里夹了一片银杏叶。”','“冬天适合读厚一点的书。”','“看看就好，不买也没关系。”','“这本书在架子上等了很久了。”','“炉子边上那把椅子可以坐。”','“这个版本的纸很好，翻起来有声音。”'];
 const bookPct=b=>{const d=BOOKS.find(x=>x.k===b.k);return d?Math.round((b.page||0)/d.pages.length*100):0};
-function myBooks(){let bs=list('books');if(!bs.length||!bs[0].k){bs=[{id:'shishuo',k:'shishuo',page:0,bought:today(),gift:1}];DB.set('books',bs)}return bs}
-function bookOfMonth(){const bs=myBooks();const b=bs.filter(x=>bookPct(x)<100).sort((a,b)=>(b.read||0)-(a.read||0))[0]||bs[0];const d=BOOKS.find(x=>x.k===b.k);return d?{id:b.id,title:d.t,author:d.a,cur:b.page||0,pages:d.pages.length,pct:bookPct(b)}:null}
+function myBooks(){let bs=list('books');const ok=bs.filter(x=>x&&x.k&&BOOKS.some(d=>d.k===x.k));if(ok.length!==bs.length)DB.set('books',ok);return ok}
+function bookOfMonth(){const bs=myBooks();if(!bs.length)return null;const b=bs.filter(x=>bookPct(x)<100).sort((a,b)=>(b.read||0)-(a.read||0))[0]||bs[0];const d=BOOKS.find(x=>x.k===b.k);return d?{id:b.id,title:d.t,author:d.a,cur:b.page||0,pages:d.pages.length,pct:bookPct(b)}:null}
 const bookPrice=k=>20+hash('pr'+k)%5*10;
 const bookRead={t:'读书',e:'READING',render(v,P){const b=myBooks().find(x=>x.k===P.k);const d=BOOKS.find(x=>x.k===P.k);if(!b||!d){v.html('');v.cta(null);return}b.read=Date.now();upsert('books',b);const pg=Math.min(b.page||0,d.pages.length);const done=pg>=d.pages.length;
  v.title(d.t,d.a);
@@ -1345,7 +1344,7 @@ const Home={
    '<div class="a wtap" data-w="kigo" style="left:26px;right:26px;top:600px;text-align:center;font-size:10.5px;letter-spacing:3px;color:#999">'+kigoFooter(si)+'</div>'+foot(SEAS_FOOT[si],2);
   // ---- page 3
   const bk=bookOfMonth();const pp=PP.stats();const lg=Eco.day().slice(-4).reverse();
-  const bookHTML='<div style="display:flex;gap:14px;margin-top:14px"><div style="width:62px;height:88px;border:1.2px solid var(--ink);display:flex;justify-content:center;align-items:center;flex:none"><span class="vt dsu" style="font-size:15px;letter-spacing:5px;max-height:76px;overflow:hidden">'+esc(bk.title.slice(0,4))+'</span></div><div style="flex:1;min-width:0;padding-top:4px"><div class="dsu ell" style="font-size:17px;letter-spacing:2px">'+esc(bk.title)+'</div><div class="ell" style="font-size:10.5px;color:#888;letter-spacing:2px;margin-top:6px">'+esc(bk.author||'')+'</div><div class="prog" style="margin-top:18px"><i style="width:'+bk.pct+'%"></i></div><div style="display:flex;justify-content:space-between;margin-top:8px;font-family:var(--num);font-size:12px;color:#888"><span>p.'+bk.cur+' / '+bk.pages+'</span><span>'+bk.pct+'%</span></div></div></div>';
+  const bookHTML=!bk?'<div style="display:flex;gap:14px;margin-top:14px"><div style="width:62px;height:88px;border:1.2px dashed #bbb;flex:none"></div><div style="flex:1;min-width:0;padding-top:4px"><div class="dsu" style="font-size:15px;letter-spacing:2px;color:#999">书架还空着</div><div style="font-size:11px;color:#aaa;margin-top:6px;letter-spacing:1px">去旧书店挑一本</div></div></div>':'<div style="display:flex;gap:14px;margin-top:14px"><div style="width:62px;height:88px;border:1.2px solid var(--ink);display:flex;justify-content:center;align-items:center;flex:none"><span class="vt dsu" style="font-size:14px;letter-spacing:3px;max-height:80px;overflow:hidden;white-space:nowrap">'+esc(bk.title.slice(0,4))+'</span></div><div style="flex:1;min-width:0;padding-top:4px"><div class="dsu ell" style="font-size:17px;letter-spacing:2px">'+esc(bk.title)+'</div><div class="ell" style="font-size:10.5px;color:#888;letter-spacing:2px;margin-top:6px">'+esc(bk.author||'')+'</div><div class="prog" style="margin-top:18px"><i style="width:'+bk.pct+'%"></i></div><div style="display:flex;justify-content:space-between;margin-top:8px;font-family:var(--num);font-size:12px;color:#888"><span>p.'+bk.cur+' / '+bk.pages+'</span><span>'+bk.pct+'%</span></div></div></div>';
   const p3=mast(3)+
    '<div class="a wtap" data-w="book" style="left:26px;top:46px;width:180px"><div class="cap">08 / 本月一书</div>'+bookHTML+'</div>'+
    '<div class="a" style="left:218px;top:46px;width:1px;height:120px;background:var(--line)"></div>'+
@@ -1367,7 +1366,7 @@ const Home={
    if(k==='note'){DB.set('noteIdx',(clamp(DB.get('noteIdx',0),0,2)+1)%3);this.render();return}
    if(k==='wx')return push('sky');
    const map={season:'season',cal:'cal',moon:'moon',train:'train',kigo:'kigo',penpal:'penpal',diary:'diary'};if(map[k])return push(map[k]);
-   if(k==='book'){const b=bookOfMonth();const mb=myBooks().find(x=>x.id===b.id);return push(bookRead,{k:mb.k})}});
+   if(k==='book'){const b=bookOfMonth();if(!b)return push('books');const mb=myBooks().find(x=>x.id===b.id);return push(bookRead,{k:mb.k})}});
   const dp=$('#dpages');dp.addEventListener('scroll',()=>{const p=Math.round(dp.scrollLeft/dp.clientWidth);if(p!==this.page){this.page=p;sessionStorage.setItem('tk_page',p)}},{passive:true});
   addEventListener('resize',()=>this.fit());
   Eco.st();PP.tick();VM.tick();
