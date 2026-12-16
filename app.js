@@ -1,5 +1,5 @@
 (function(){'use strict';
-const VER='1.1.1';
+const VER='1.1.2';
 /* ================= utils ================= */
 const $=(s,r)=>(r||document).querySelector(s), $$=(s,r)=>Array.from((r||document).querySelectorAll(s));
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -117,6 +117,19 @@ const ico=(n,cls)=>'<svg class="l '+(cls||'')+'" viewBox="0 0 24 24">'+(P[n]||''
 /* ================= UI kit ================= */
 let toastT;
 function toast(m,ms){let t=$('.toast');if(!t){t=document.createElement('div');t.className='toast';document.body.appendChild(t)}t.textContent=m;requestAnimationFrame(()=>t.classList.add('in'));clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('in'),ms||2200)}
+/* ================= auto update ================= */
+(function(){let busy=false,last=0;
+ async function chk(force){const n=Date.now();if(busy||(!force&&n-last<60000))return;busy=true;last=n;
+  try{const r=await fetch('version.txt?t='+n,{cache:'no-store'});if(!r.ok)return;const v=(await r.text()).trim();
+   if(v&&v!==VER&&/^[\d.]+$/.test(v)){toast('发现新版本 '+v+'，正在更新…',3000);
+    setTimeout(()=>{const u=location.pathname+'?u='+encodeURIComponent(v)+(location.search.indexOf('sim')>=0?'&sim':'');location.replace(u)},900)}
+  }catch(e){}finally{busy=false}}
+ window.addEventListener('load',()=>setTimeout(()=>chk(true),1500));
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden)chk(false)});
+ window.addEventListener('focus',()=>chk(false));
+ setInterval(()=>{if(!document.hidden)chk(false)},5*60000);
+ window.__tkCheckUpdate=()=>chk(true);
+})();
 function confirmBox(msg,okLabel,danger){return new Promise(res=>{const sh=document.createElement('div');sh.className='shade al';const a=document.createElement('div');a.className='alert';a.innerHTML='<p>'+esc(msg)+'</p><div class="ab"><button data-r="0">取消</button><button data-r="1" class="'+(danger?'danger':'')+'">'+esc(okLabel||'确定')+'</button></div>';document.body.append(sh,a);requestAnimationFrame(()=>{sh.classList.add('in');a.classList.add('in')});const close=r=>{sh.classList.remove('in');a.classList.remove('in');setTimeout(()=>{sh.remove();a.remove()},250);res(r)};a.onclick=e=>{const b=e.target.closest('button');if(b)close(b.dataset.r==='1')};sh.onclick=()=>close(false)})}
 /* sheet({title, html, ok:'保存', onOk(body)->false keeps, onMount(body,close)}) */
 function sheet(o){const sh=document.createElement('div');sh.className='shade';const s=document.createElement('div');s.className='sheet';s.innerHTML='<div class="sh"><button class="cx">'+(o.cancel||'取消')+'</button><b>'+esc(o.title||'')+'</b><button class="ok">'+(o.ok===null?'':esc(o.ok||'保存'))+'</button></div><div class="sb">'+(o.html||'')+'</div>';document.body.append(sh,s);const body=$('.sb',s);let closed=false;
@@ -850,7 +863,7 @@ app('settings',{t:'设置',e:'SETTING',icon:'settings',render(v){const s=DB.get(
  const name=s.name||'';const mono=s.mono||(name?name.charAt(0).toUpperCase():'月');
  const row=(act,l,r)=>'<button class="srow" data-act="'+act+'"><span>'+l+'</span><span>'+r+' ›</span></button>';
  v.html('<div style="display:flex;gap:16px;align-items:center;padding:4px 0 18px;border-bottom:1px solid var(--line)" data-act="name"><div class="mono" style="width:56px;height:56px;font-size:26px">'+esc(mono)+'</div><div style="min-width:0"><div style="font-size:15px;letter-spacing:3px">'+esc(name||'点这里写下你的名字')+'</div><div class="cap" style="margin-top:6px">VOL. '+p2(new Date().getMonth()+1)+' · '+SEAS_EN[Home.seasonIdx()]+' ISSUE</div></div></div>'+
-  row('wall','壁纸',setting('wall','white')==='grid'?'方格':'白')+row('font','字体',FONTS.find(f=>f[0]===setting('font','hei'))[1])+row('jq','显示节气',setting('showJieqi',true)?'开启':'关闭')+row('city','天气城市',city?esc(city.name):'未设置')+row('mwx','手动填写天气',Weather.get()&&Weather.get().src==='manual'?'已填写':'')+row('api','API',api.key?esc(api.model||'已连接'):'未连接')+row('splash','开场动画',setting('splash',true)?'每次打开':'关闭')+row('backup','备份','导出 / 导入')+row('about','关于本应用','v'+VER)+
+  row('wall','壁纸',setting('wall','white')==='grid'?'方格':'白')+row('font','字体',FONTS.find(f=>f[0]===setting('font','hei'))[1])+row('jq','显示节气',setting('showJieqi',true)?'开启':'关闭')+row('city','天气城市',city?esc(city.name):'未设置')+row('mwx','手动填写天气',Weather.get()&&Weather.get().src==='manual'?'已填写':'')+row('api','API',api.key?esc(api.model||'已连接'):'未连接')+row('splash','开场动画',setting('splash',true)?'每次打开':'关闭')+row('backup','备份','导出 / 导入')+row('upd','检查更新','自动')+row('about','关于本应用','v'+VER)+
   '<button class="srow" data-act="wipe" style="color:#a33;margin-top:20px"><span>清除全部数据</span><span></span></button>');
  v.on('name',()=>formSheet({title:'名字',fields:[{k:'name',l:'你的名字',ph:'宝宝'},{k:'mono',l:'字母章（一个字或字母）',ph:'Y'}],data:{name:s.name,mono:s.mono},onSave:x=>{setSetting('name',x.name);setSetting('mono',(x.mono||'').slice(0,2));v.refresh()}}));
  v.on('wall',()=>{setSetting('wall',setting('wall','white')==='grid'?'white':'grid');applySettings();v.refresh()});
@@ -862,6 +875,7 @@ app('settings',{t:'设置',e:'SETTING',icon:'settings',render(v){const s=DB.get(
   onMount(b,close){const F=[{k:'base'},{k:'key'},{k:'model'}];$('#apit',b).onclick=async e=>{const x=readFields(b,F);if(!x.base||!x.key||!x.model)return toast('三项都要填');setSetting('api',x);e.target.innerHTML='<span class="spin" style="border-color:#1d1d1d;border-right-color:transparent"></span>';const r=await callModel([{role:'user',content:'用五个字以内回复：你好'}],20);e.target.textContent='测试连接';if(r)toast('连接成功：'+r.slice(0,20))};const d=$('#apid',b);d&&(d.onclick=()=>{setSetting('api',{});close();v.refresh()})},
   onSave:x=>{setSetting('api',x);toast(x.key?'已保存':'已清空');v.refresh()}}));
  v.on('backup',()=>menu('备份',[{l:'导出（文字数据）',fn:()=>exportData(false)},{l:'导出（含照片与录音，较大）',fn:()=>exportData(true)},{l:'从备份文件导入',fn:importData}]));
+ v.on('upd',()=>{toast('正在检查…');window.__tkCheckUpdate&&window.__tkCheckUpdate();setTimeout(()=>{if(!document.hidden)toast('已是最新版本 v'+VER)},2500)});
  v.on('about',()=>sheet({title:'关于本应用',ok:null,cancel:'关闭',html:'<div style="text-align:center;padding:16px 0 10px"><div class="mono" style="width:64px;height:64px;font-size:30px;margin:0 auto;font-family:var(--dsp)">月</div><div class="dsp" style="font-size:24px;letter-spacing:8px;margin-top:14px">月見台</div><div class="cap" style="margin-top:6px">TSUKIMIDAI · v'+VER+'</div></div><div class="sub" style="line-height:2.1;margin-top:10px">一本放在手机里的小杂志。二十四节气与月相在手机上实时计算；天气来自 Open-Meteo。信、梦、咖啡馆、电影、唱片等内容都由小手机在本机生成，不需要网络。零花钱只是玩具钱。所有记录都只保存在这台设备的浏览器里（localStorage 与 IndexedDB），不会上传。换手机或清理 Safari 前，记得在「备份」里导出。<br>字体：Instrument Serif、Quicksand、Noto Sans SC、站酷小薇（均为 SIL OFL 开源字体，已按需裁剪）。</div>'}));
  v.on('wipe',async()=>{if(await confirmBox('清除这台设备上月見台的全部记录、照片和录音？无法恢复。','全部清除',true)){DB.keys().forEach(k=>DB.del(k));await Blob$.clear();toast('已清除');setTimeout(()=>location.reload(),600)}});
  v.cta(null)}});
