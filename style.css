@@ -20,14 +20,14 @@ body.f-song{--body:var(--song)}
 body.f-kai{--body:var(--kai)}
 *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html{touch-action:manipulation}
-html,body{height:100%;margin:0;padding:0;background:var(--paper);background-color:#fafaf8;overscroll-behavior:none;-webkit-text-size-adjust:100%;text-size-adjust:100%}
-body{font-family:var(--body);color:var(--ink);font-size:13px;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;overflow:hidden;position:fixed;inset:0;width:100%;height:100%;height:100dvh}
+html,body{height:100%;min-height:var(--apph,100%);margin:0;padding:0;background:var(--paper);background-color:#fafaf8;overscroll-behavior:none;-webkit-text-size-adjust:100%;text-size-adjust:100%}
+body{font-family:var(--body);color:var(--ink);font-size:13px;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;overflow:hidden;position:fixed;top:0;left:0;right:0;width:100%;height:100%;height:100dvh;height:var(--apph,100dvh)}
 input,textarea,select,[contenteditable]{-webkit-user-select:text;user-select:text;font-family:inherit;color:inherit}
 button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 svg.l{width:20px;height:20px;flex:none}
 svg.l,.l svg{fill:none;stroke:var(--ink);stroke-width:1.3;stroke-linecap:round;stroke-linejoin:round}
 i{font-style:normal}
-#app{position:fixed;inset:0;width:100%;height:100%;height:100dvh;overflow:hidden;background:var(--paper)}
+#app{position:fixed;top:0;left:0;right:0;width:100%;height:100%;height:100dvh;height:var(--apph,100dvh);overflow:hidden;background:var(--paper)}
 body.wall-grid #home,body.wall-grid .view{background-color:var(--paper);background-image:linear-gradient(#ececea 1px,transparent 1px),linear-gradient(90deg,#ececea 1px,transparent 1px);background-size:22px 22px;background-position:-1px -1px}
 /* sim status bar for previews */
 #simsb{display:none}

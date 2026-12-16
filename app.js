@@ -1,5 +1,5 @@
 (function(){'use strict';
-const VER='1.1.2';
+const VER='1.1.3';
 /* ================= utils ================= */
 const $=(s,r)=>(r||document).querySelector(s), $$=(s,r)=>Array.from((r||document).querySelectorAll(s));
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -117,6 +117,13 @@ const ico=(n,cls)=>'<svg class="l '+(cls||'')+'" viewBox="0 0 24 24">'+(P[n]||''
 /* ================= UI kit ================= */
 let toastT;
 function toast(m,ms){let t=$('.toast');if(!t){t=document.createElement('div');t.className='toast';document.body.appendChild(t)}t.textContent=m;requestAnimationFrame(()=>t.classList.add('in'));clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('in'),ms||2200)}
+/* ================= full height (iOS web app) ================= */
+(function(){const st=()=>navigator.standalone===true||(window.matchMedia&&matchMedia('(display-mode: standalone)').matches);
+ function fit(){const de=document.documentElement;if(!st()){de.style.removeProperty('--apph');return}
+  const land=window.innerWidth>window.innerHeight;const sh=land?Math.min(screen.width,screen.height):Math.max(screen.width,screen.height);
+  de.style.setProperty('--apph',Math.max(window.innerHeight,sh)+'px')}
+ fit();window.addEventListener('resize',fit);window.addEventListener('orientationchange',()=>setTimeout(fit,300));window.addEventListener('pageshow',fit);
+})();
 /* ================= auto update ================= */
 (function(){let busy=false,last=0;
  async function chk(force){const n=Date.now();if(busy||(!force&&n-last<60000))return;busy=true;last=n;
