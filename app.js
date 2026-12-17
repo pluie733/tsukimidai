@@ -1,5 +1,5 @@
 (function(){'use strict';
-const VER='1.3.0';
+const VER='1.3.1';
 /* ================= utils ================= */
 const $=(s,r)=>(r||document).querySelector(s), $$=(s,r)=>Array.from((r||document).querySelectorAll(s));
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -1726,7 +1726,7 @@ function wcRbHome(v,P){v.el.classList.add('rbhome');const cs=WC.cs();const t=P.t
   '<div class="rbwallet" data-coin><div><em>wallet</em> 零花钱 · 模拟<div class="rbwn">◎ '+fmtN(Eco.coins())+'</div><span>不可提现 · 仅限月見台内使用</span></div><div class="rbwo">'+RI('wallet')+'<i>open</i></div></div>'+
   '<div class="rbstats"><div><b>'+Eco.col().length+'</b><span>收藏</span></div><div><b>'+WC.mo().filter(p=>p.who==='me').length+'</b><span>朋友圈</span></div><div><b>'+(M.personas||[]).length+'</b><span>人设</span></div></div>'+
   [['meedit','我的资料','me'],['pers','我的人设'+(pp?' · '+pp.name:''),'tag'],['prompt','内置提示词','note'],['skin','主题美化 · '+wcSkinName(),'star'],['api','模型 API · '+(hasAPI()?'已连接':'未连接'),'gear']].map((x,i)=>'<div class="rbmerow" data-act="'+x[0]+'"><em>'+(i+1)+'</em>'+RI(x[2],18)+'<span>'+esc(x[1])+'</span>'+RI('chev',14)+'</div>').join('')}
- v.html(h+'<div style="height:110px"></div>');
+ v.html('<button class="rbback" data-act="back" aria-label="返回">'+ico('back')+'<span>桌面</span></button>'+h+'<div style="height:110px"></div>');{const bb=$('.rbback',v.el);if(bb)bb.onclick=e=>{e.stopPropagation();history.back()}}
  let tb=$('.rbtab',v.el);if(!tb){tb=document.createElement('nav');tb.className='rbtab';v.el.appendChild(tb)}
  tb.innerHTML=[['chats','chat'],['ct','users'],['disc','compass'],['me','me']].map(x=>{const n=x[0]==='chats'?cs.reduce((s,c)=>s+WC.unread(c.id),0):0;return '<button data-t="'+x[0]+'" class="'+(t===x[0]?'on':'')+'">'+RI(x[1],22)+(n?'<i>'+(n>9?'9+':n)+'</i>':'')+'</button>'}).join('');
  tb.onclick=e=>{const b=e.target.closest('[data-t]');if(b){P.tab=b.dataset.t;v.refresh()}};

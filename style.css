@@ -642,3 +642,4 @@ body.rb .wxplus u{display:block;position:absolute;right:-4px;top:-8px;text-decor
 .mometa{display:flex;justify-content:space-between;align-items:center;margin-top:8px}.mometa em{font-family:var(--num);font-style:italic;font-size:12px;color:#aaa}.mometa button{border:1.3px solid #141414;border-radius:10px;background:#fff;padding:0 6px;height:20px;display:flex;align-items:center}
 .mocm{background:#f4f4f4;border-radius:10px;padding:8px 12px;margin-top:8px;font-size:12.5px;line-height:1.8}.mocm b{font-weight:600}
 body.rb .wxkr{white-space:nowrap;right:10px;overflow:hidden}
+.rbback{display:inline-flex;align-items:center;gap:4px;height:34px;padding:0 14px 0 8px;margin:0 0 12px -4px;border:1.3px solid #141414;border-radius:17px;background:#fff;color:#141414;font-size:13px}.rbback svg{width:18px;height:18px}
