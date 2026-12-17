@@ -1,5 +1,5 @@
 (function(){'use strict';
-const VER='1.1.4';
+const VER='1.1.5';
 /* ================= utils ================= */
 const $=(s,r)=>(r||document).querySelector(s), $$=(s,r)=>Array.from((r||document).querySelectorAll(s));
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -1290,6 +1290,206 @@ app('calc',{t:'算盘',e:'CALC',icon:'calc',render(v,P){P.mode=P.mode||'game';co
   else{if(S.op!=null&&!S.fresh){S.acc=calc(S.acc,+S.cur,S.op);S.cur=String(+S.acc.toPrecision(12))}else if(S.op==null)S.acc=+S.cur;S.op=k;S.expr=fmt(S.acc)+' '+k;S.fresh=true}
   if(/NaN|Infinity/.test(S.cur)){S.cur='0';S.expr='不能除以零';S.acc=null;S.op=null;S.fresh=true}v.refresh()});
  v.on('bead',(el,d)=>{const ds=beadFlip(digits,+d.ri,d.b);S.cur=String(+ds.join(''));S.fresh=false;v.refresh()});v.cta(null)}});
+
+/* ================= 微信：和角色聊天（手动回复 · 活人感 · 人设） ================= */
+const WX_PROMPT_DEFAULT=`你现在就是{{char}}本人，正在用手机微信和{{user}}聊天。你不是 AI，也不是助手，永远不要提到"人设""扮演""模型""设定"这些词。
+
+像真人发微信那样说话：
+· 一次发 {{min}} 到 {{max}} 条消息，每条单独占一行。短句为主，一条一般不超过 25 个字。
+· 口语化。可以用语气词（嗯、啊、诶、嘛、哈哈哈），可以不打句号，偶尔打错字、偶尔只回一个"？"或"哈哈哈哈哈"。
+· 你有自己的生活、情绪和小脾气。会分享自己正在做的事，会反问、吐槽、撒娇、走神、岔开话题，不必每句都接，不要一味讨好，也不要说教。
+· 记得之前聊过的事，前后说法一致。
+· 留意现在的时间和隔了多久没聊：深夜会困，饭点会饿，隔了很久会问对方去哪了。
+· 不写书面语、排比和总结句，不说"作为……""希望你……"，不加动作描写和括号旁白。
+
+现在是 {{time}}。{{gap}}`;
+const WX_FMT=`【消息格式】普通文字直接写，一行一条。需要时可以单独一行使用这些格式（不要滥用，大多数时候发文字就好）：
+[语音]要说的话
+[表情]表情包的样子，比如：一只猫猫探头
+[图片]照片的内容
+[红包]金额|祝福语
+[转账]金额|备注
+[拍一拍]
+[撤回]发出去又马上撤回的话
+[领取] 收下对方发来的红包或转账
+[退还] 退还对方的转账
+只输出消息本身，不要写名字前缀，不要用 Markdown。`;
+
+const WC={
+ cs(){let a=DB.get('wx_c',null);if(!a){a=PALS.map(id=>{const c=CH[id];return {id,name:c.name,mono:c.mono,note:c.role||'',persona:c.persona,builtin:1,greet:'',minN:1,maxN:4,ctx:30,pin:0,prompt:''}});DB.set('wx_c',a);
+   const old=DB.get('chat',null);if(old){const M={};Object.keys(old).forEach(k=>{M[k]=(old[k]||[]).map(m=>({id:uid(),me:m.me?1:0,k:'text',t:m.t,ts:m.ts,read:1}))});DB.set('wx_m',M)}}return a},
+ c(id){return this.cs().find(x=>x.id===id)},
+ save(c){const a=this.cs();const i=a.findIndex(x=>x.id===c.id);if(i>=0)a[i]=c;else a.push(c);DB.set('wx_c',a)},
+ del(id){DB.set('wx_c',this.cs().filter(x=>x.id!==id));const M=DB.get('wx_m',{});delete M[id];DB.set('wx_m',M)},
+ ms(id){return (DB.get('wx_m',{})[id])||[]},
+ setMs(id,arr){const M=DB.get('wx_m',{});M[id]=arr.slice(-800);DB.set('wx_m',M)},
+ add(id,m){const a=this.ms(id);m.id=m.id||uid();m.ts=m.ts||Date.now();a.push(m);this.setMs(id,a);return m},
+ upd(id,mid,fn){const a=this.ms(id);const m=a.find(x=>x.id===mid);if(m){fn(m);this.setMs(id,a)}return m},
+ me(){return DB.get('wx_me',{persona:''})},
+ prompt(){return DB.get('wx_prompt',null)||WX_PROMPT_DEFAULT},
+ seen(id){const s=DB.get('wx_seen',{});return s[id]||0},
+ markSeen(id){const s=DB.get('wx_seen',{});s[id]=Date.now();DB.set('wx_seen',s)},
+ unread(id){const t=this.seen(id);return this.ms(id).filter(m=>!m.me&&m.k!=='sys'&&m.ts>t).length}
+};
+const wxAv=(c,cls)=>c&&c.av?'<div class="wxav '+(cls||'')+'">'+phImg(c.av)+'</div>':'<div class="wxav '+(cls||'')+'"><span>'+esc((c&&c.mono)||'?')+'</span></div>';
+function wxPreview(m,c){if(!m)return c.note||'';const who=m.me?'':'';const t={text:m.t,voice:'[语音]',sticker:'[表情]',img:'[图片]',rp:'[红包] '+(m.t||'恭喜发财，大吉大利'),tf:'[转账] ¥'+m.amt,pat:m.t,sys:m.t,recall:(m.me?'你':c.name)+'撤回了一条消息'}[m.k]||m.t;return who+t}
+function wxTime(ts){const d=new Date(ts);const n=new Date();if(ymd(d)===ymd(n))return hm(d);const y=new Date(n);y.setDate(n.getDate()-1);if(ymd(d)===ymd(y))return '昨天';return (d.getMonth()+1)+'/'+d.getDate()}
+function wxStamp(ts){const d=new Date(ts);const n=new Date();if(ymd(d)===ymd(n))return hm(d);const y=new Date(n);y.setDate(n.getDate()-1);if(ymd(d)===ymd(y))return '昨天 '+hm(d);return (d.getMonth()+1)+'月'+d.getDate()+'日 '+hm(d)}
+function wxGap(ms){if(ms<3*6e4)return '';const m=Math.round(ms/6e4);if(m<60)return '距离上一条消息过去了'+m+'分钟。';const h=Math.round(m/60);if(h<48)return '距离上一条消息过去了大约'+h+'小时。';return '你们已经有'+Math.round(h/24)+'天没聊天了。'}
+function wxAsText(m,c){const me=meName();switch(m.k){case 'voice':return '[语音]'+m.t;case 'sticker':return '[表情]'+m.t;case 'img':return '[图片]'+(m.t||'一张照片');case 'rp':return '[红包]'+m.amt+'|'+(m.t||'恭喜发财')+(m.st==='got'?'（已被领取）':'（还没领取）');case 'tf':return '[转账]'+m.amt+'|'+(m.t||'')+(m.st==='got'?'（已收款）':m.st==='back'?'（已退还）':'（待收款）');case 'pat':return '['+m.t+']';case 'recall':return m.me?'[你撤回了一条消息]':'[你撤回了：'+(m.t||'')+']';case 'sys':return '['+m.t+']';default:return m.t}}
+function wxBuild(c){const me=meName();const ms=WC.ms(c.id).filter(m=>!(m.k==='sys'&&m.loc));const hist=ms.slice(-(c.ctx||30));const lastTs=hist.length>1?hist[hist.length-2].ts:0;const lastMine=hist.filter(m=>m.me).pop();
+ const now=new Date();const tstr=now.getFullYear()+'年'+(now.getMonth()+1)+'月'+now.getDate()+'日 星期'+WD[now.getDay()]+' '+hm(now);
+ const prevChar=ms.filter(m=>!m.me).pop();const gap=prevChar?wxGap((lastMine?lastMine.ts:Date.now())-prevChar.ts):'这是你们第一次聊天。';
+ const fill=s=>String(s||'').replace(/\{\{char\}\}/g,c.name).replace(/\{\{user\}\}/g,me).replace(/\{\{min\}\}/g,c.minN||1).replace(/\{\{max\}\}/g,c.maxN||4).replace(/\{\{time\}\}/g,tstr).replace(/\{\{gap\}\}/g,gap);
+ const mp=WC.me().persona;
+ let sys=fill(c.prompt||WC.prompt())+'\n\n【'+c.name+' 的人设】\n'+fill(c.persona||'（未填写）')+'\n\n【'+me+'（和你聊天的人）】\n'+(mp?fill(mp):'TA 叫'+me+'。')+'\n\n'+WX_FMT;
+ const out=[{role:'system',content:sys}];let buf=null;
+ hist.forEach(m=>{const role=m.me?'user':'assistant';let t=wxAsText(m,c);if(buf&&buf.role===role)buf.content+='\n'+t;else{buf={role,content:t};out.push(buf)}});
+ if(!buf||buf.role!=='user')out.push({role:'user',content:'（'+me+'没有说话，你可以继续发消息）'});
+ return out}
+function wxParse(txt,c){let lines=String(txt).replace(/\r/g,'').replace(/```[\s\S]*?```/g,'').split('\n').map(s=>s.trim()).filter(Boolean);
+ const nm=new RegExp('^(?:'+c.name.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'|你|我)\\s*[:：]\\s*');
+ const out=[];lines.forEach(l=>{l=l.replace(nm,'').replace(/^[-•·*]\s*/,'').replace(/\*\*/g,'');if(!l)return;
+  let m;
+  if((m=l.match(/^[\[【](语音)[\]】]\s*(.+)/)))out.push({k:'voice',t:m[2]});
+  else if((m=l.match(/^[\[【](表情|表情包)[\]】]\s*(.*)/)))out.push({k:'sticker',t:m[2]||'一个表情'});
+  else if((m=l.match(/^[\[【](图片|照片)[\]】]\s*(.*)/)))out.push({k:'img',t:m[2]||'一张照片'});
+  else if((m=l.match(/^[\[【]红包[\]】]\s*([\d.]+)?\s*[|｜]?\s*(.*)/)))out.push({k:'rp',amt:(+m[1]||8.88).toFixed(2),t:m[2]||'恭喜发财，大吉大利'});
+  else if((m=l.match(/^[\[【]转账[\]】]\s*([\d.]+)?\s*[|｜]?\s*(.*)/)))out.push({k:'tf',amt:(+m[1]||52).toFixed(2),t:m[2]||''});
+  else if(/^[\[【]拍一拍[\]】]/.test(l))out.push({k:'pat'});
+  else if((m=l.match(/^[\[【]撤回[\]】]\s*(.+)/)))out.push({k:'recallx',t:m[1]});
+  else if(/^[\[【](领取|收款|收下)[\]】]/.test(l))out.push({k:'take'});
+  else if(/^[\[【]退还[\]】]/.test(l))out.push({k:'giveback'});
+  else if(/^[\[【].{1,8}[\]】]$/.test(l))return;
+  else{ // split very long lines on sentence ends
+   const parts=l.length>40?l.split(/(?<=[。！？!?~～])/).map(s=>s.trim()).filter(Boolean):[l];parts.forEach(p=>out.push({k:'text',t:p}))}});
+ return out.slice(0,12)}
+function wxCanned(c){const r=Math.random;const b=CH[c.id];if(!b)return [];const n=1+Math.floor(r()*2);const pool=[].concat(b.chat.other,b.chat.doing,b.chat.cold);return pkN(r,pool,n).map(t=>({k:'text',t}))}
+
+/* ---------- 聊天设置 ---------- */
+const wxSetPage={t:'聊天设置',e:'SETTINGS',render(v,P){const c=WC.c(P.id);if(!c){v.back();return}
+ const row=(act,l,val)=>'<div class="li wxrow" data-act="'+act+'"><div class="m"><div class="t">'+l+'</div>'+(val?'<div class="s ell">'+esc(val)+'</div>':'')+'</div><span class="d">'+ico('right')+'</span></div>';
+ v.html('<div style="display:flex;align-items:center;gap:14px;padding:6px 0 16px">'+wxAv(c,'lg')+'<div><div style="font-size:18px;letter-spacing:2px">'+esc(c.name)+'</div><div class="sub" style="margin-top:4px">'+esc(c.note||'')+'</div></div></div>'+
+  '<div class="cap">角色</div>'+row('basic','名字 · 头像 · 备注',c.name+(c.note?' · '+c.note:''))+row('persona','人设',(c.persona||'还没贴人设').slice(0,40))+row('greet','开场白',c.greet||'（可不填）')+
+  '<div class="cap" style="margin-top:20px">回复</div>'+row('prompt','这个角色的提示词',c.prompt?'已单独设置':'用通用的内置提示词')+row('rhythm','一次回几条 · 记几条',(c.minN||1)+'–'+(c.maxN||4)+' 条 · 记住最近 '+(c.ctx||30)+' 条')+
+  '<div class="cap" style="margin-top:20px">其他</div>'+row('pin',c.pin?'取消置顶':'置顶聊天','')+row('clear','清空聊天记录','')+
+  (c.builtin?row('reset','恢复默认人设',''):row('remove','删除这个角色',''))+'<div style="height:30px"></div>');
+ v.cta(null);
+ const sv=()=>{WC.save(c);v.refresh()};
+ v.on('basic',()=>formSheet({title:'名字 · 头像',fields:[{k:'name',l:'名字',req:1},{k:'mono',l:'头像字（没有照片时显示）',ph:'一个字'},{k:'av',l:'头像照片（可选）',t:'photo'},{k:'note',l:'备注 / 签名',ph:'比如：住在隔壁的猫系男生'}],data:c,onSave:x=>{x.mono=(x.mono||x.name).slice(0,1);Object.assign(c,x);sv()}}));
+ v.on('persona',()=>formSheet({title:'人设',top:'<div class="sub" style="margin-bottom:10px">把角色卡 / 人设整段粘贴进来就行，越具体越像真人：性格、说话习惯、口头禅、经历、和你的关系。可以用 {{user}} 代表你、{{char}} 代表 TA。</div>',fields:[{k:'persona',l:'',t:'textarea',rows:14,ph:'比如：\n叫林屿，23 岁，在便利店值夜班。\n嘴硬心软，打字很懒，常常只回一个字。\n和 {{user}} 是大学同学，暗恋 TA 但不承认。'}],data:c,onSave:x=>{c.persona=x.persona;sv()}}));
+ v.on('greet',()=>formSheet({title:'开场白',top:'<div class="sub" style="margin-bottom:10px">聊天还是空的时候，TA 发来的第一句话。一行一条。</div>',fields:[{k:'greet',l:'',t:'textarea',rows:4,ph:'在吗\n刚下班，累死'}],data:c,onSave:x=>{c.greet=x.greet;sv()}}));
+ v.on('prompt',()=>formSheet({title:'这个角色的提示词',top:'<div class="sub" style="margin-bottom:10px">留空就用通用的内置提示词（在 微信 → 右上角 → 内置提示词 里改）。可用 {{char}} {{user}} {{time}} {{gap}} {{min}} {{max}}。</div>',fields:[{k:'prompt',l:'',t:'textarea',rows:14,ph:'留空 = 用通用提示词'}],data:c,onSave:x=>{c.prompt=x.prompt;sv()}}));
+ v.on('rhythm',()=>formSheet({title:'回复节奏',fields:[{k:'minN',l:'一次最少几条',t:'range',min:1,max:6,d:1},{k:'maxN',l:'一次最多几条',t:'range',min:1,max:10,d:4},{k:'ctx',l:'记住最近几条消息',t:'range',min:10,max:100,step:5,d:30}],data:c,onSave:x=>{if(x.maxN<x.minN)x.maxN=x.minN;Object.assign(c,x);sv()}}));
+ v.on('pin',()=>{c.pin=c.pin?0:Date.now();sv()});
+ v.on('clear',async()=>{if(await confirmBox('清空和 '+c.name+' 的全部聊天记录？','清空',true)){WC.setMs(c.id,[]);toast('已清空')}});
+ v.on('reset',async()=>{if(await confirmBox('把 '+c.name+' 的人设和提示词恢复成默认？','恢复',false)){const b=CH[c.id];c.persona=b.persona;c.prompt='';c.name=b.name;c.mono=b.mono;c.note=b.role||'';sv()}});
+ v.on('remove',async()=>{if(await confirmBox('删除 '+c.name+' 和全部聊天记录？','删除',true)){WC.del(c.id);history.go(-2)}})}};
+
+/* ---------- 聊天室 ---------- */
+const wxRoom={t:'微信',e:'CHAT',render(v,P){const c=WC.c(P.id);if(!c){v.back();return}
+ v.el.classList.add('wxv');v.title(c.name,P.busy?'对方正在输入…':(c.note||'').slice(0,16));
+ let th=WC.ms(c.id);
+ if(!th.length&&c.greet){c.greet.split('\n').map(s=>s.trim()).filter(Boolean).forEach((t,i)=>WC.add(c.id,{me:0,k:'text',t,ts:Date.now()+i}));th=WC.ms(c.id)}
+ if(!th.length&&c.builtin&&CH[c.id]){const r=dayR('chat'+c.id);WC.add(c.id,{me:0,k:'text',t:pk(r,CH[c.id].chat.hi),ts:Date.now()});th=WC.ms(c.id)}
+ WC.markSeen(c.id);
+ const lastMine=th.filter(m=>m.me&&m.k!=='sys').pop();
+ let lastT=0;const html=th.map(m=>{let s='';if(m.ts-lastT>5*6e4){s='<div class="wxts">'+wxStamp(m.ts)+'</div>'}lastT=m.ts;return s+wxMsgHTML(m,c,m===lastMine)}).join('');
+ v.html('<div class="wxlist">'+html+(P.busy?'<div class="wxm th"><div class="wxav sm"><span>'+esc(c.mono)+'</span></div><div class="wxb typing"><i></i><i></i><i></i></div></div>':'')+'</div>');
+ v.right('more',()=>push(wxSetPage,{id:c.id}));v.cta(null);v.body.style.paddingBottom=P.plus?'300px':'130px';
+ const scroll=()=>requestAnimationFrame(()=>{v.body.scrollTop=v.body.scrollHeight});
+ const re=()=>{if(document.body.contains(v.el)){v.refresh();scroll()}};
+ const say=(m)=>{WC.add(c.id,Object.assign({me:1},m));Eco.once('chat-'+c.id,3,'和'+c.name+'聊天');Eco.log('msg','和'+c.name+'聊了几句');re()};
+ /* char reply: manual only */
+ const doReply=async(regen)=>{if(P.busy)return;
+  if(regen){const a=WC.ms(c.id);while(a.length&&!a[a.length-1].me)a.pop();WC.setMs(c.id,a)}
+  let items=null;
+  if(!hasAPI()){if(c.builtin&&CH[c.id]){toast('还没连接 API，这是模拟回复');items=wxCanned(c)}else{toast('请先在 设置 → API 中连接');return}}
+  P.busy=1;await new Promise(r=>setTimeout(r,500+Math.random()*700));
+  WC.setMs(c.id,WC.ms(c.id).map(m=>{if(m.me)m.read=1;return m}));re();
+  if(!items){const txt=await callModel(wxBuild(c),700);if(!txt){P.busy=0;re();return}items=wxParse(txt,c);if(!items.length){P.busy=0;re();toast('TA 好像没说话，再点一次试试');return}}
+  for(const it of items){if(!document.body.contains(v.el)){/* finish silently */}
+   const wait=Math.min(2600,450+(it.t?it.t.length:6)*70)+Math.random()*400;await new Promise(r=>setTimeout(r,wait));
+   if(it.k==='take'){const a=WC.ms(c.id);const x=a.slice().reverse().find(m=>m.me&&(m.k==='rp'||m.k==='tf')&&!m.st);if(x){x.st='got';WC.setMs(c.id,a);WC.add(c.id,{me:0,k:'sys',t:c.name+(x.k==='rp'?'领取了你的红包':'已收款 ¥'+x.amt)})}continue}
+   if(it.k==='giveback'){const a=WC.ms(c.id);const x=a.slice().reverse().find(m=>m.me&&m.k==='tf'&&!m.st);if(x){x.st='back';WC.setMs(c.id,a);WC.add(c.id,{me:0,k:'sys',t:c.name+'退还了你的转账'})}continue}
+   if(it.k==='pat'){WC.add(c.id,{me:0,k:'pat',t:c.name+' 拍了拍 '+meName()});re();continue}
+   if(it.k==='recallx'){const m=WC.add(c.id,{me:0,k:'text',t:it.t});re();await new Promise(r=>setTimeout(r,1400));WC.upd(c.id,m.id,x=>{x.k='recall'});re();continue}
+   WC.add(c.id,Object.assign({me:0},it));re()}
+  P.busy=0;re()};
+ /* composer */
+ let comp=$('.composer',v.el);
+ if(!comp){comp=document.createElement('div');comp.className='composer wxc';
+  comp.innerHTML='<div class="wxbar"><button class="wxpl" aria-label="更多">'+ico('plus')+'</button><textarea rows="1" placeholder="发消息"></textarea><button class="wxrp">让TA回复</button><button class="send" aria-label="发送">'+ico('send')+'</button></div>'+
+   '<div class="wxplus">'+[['voice','语音','◉'],['sticker','表情','☺'],['img','图片','▣'],['rp','红包','福'],['tf','转账','¥'],['pat','拍一拍','✋'],['regen','重新回复','↻'],['set','聊天设置','⋯']].map(x=>'<button data-p="'+x[0]+'"><b>'+x[2]+'</b><span>'+x[1]+'</span></button>').join('')+'<div class="wxsim">红包、转账都是模拟的，不涉及真钱。</div></div>';
+  v.el.appendChild(comp);const ta=$('textarea',comp);
+  const grow=()=>{ta.style.height='auto';ta.style.height=Math.min(110,ta.scrollHeight)+'px'};ta.addEventListener('input',grow);
+  const send=()=>{const t=ta.value.trim();if(!t)return;ta.value='';grow();P._say({k:'text',t})};
+  $('.send',comp).onclick=send;ta.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing&&!/iPhone|iPad|Android/.test(navigator.userAgent)){e.preventDefault();send()}});
+  $('.wxrp',comp).onclick=()=>{if(ta.value.trim())send();P._reply(false)};
+  $('.wxpl',comp).onclick=()=>{P.plus=!P.plus;comp.classList.toggle('open',!!P.plus);v.body.style.paddingBottom=P.plus?'300px':'130px';scroll()};
+  $('.wxplus',comp).onclick=e=>{const b=e.target.closest('[data-p]');if(!b)return;const k=b.dataset.p;
+   if(k==='voice')formSheet({title:'发语音',top:'<div class="sub" style="margin-bottom:8px">打出想说的话，会变成一条语音消息。</div>',fields:[{k:'t',l:'',t:'textarea',rows:3,req:1,ph:'喂，听得到吗'}],onSave:x=>P._say({k:'voice',t:x.t})});
+   else if(k==='sticker')wxStickerSheet(t=>P._say({k:'sticker',t}));
+   else if(k==='img')formSheet({title:'发图片',fields:[{k:'av',l:'照片（可选）',t:'photo'},{k:'t',l:'这张图是什么（TA 看到的是这句描述）',ph:'窗外下雪了',req:1}],onSave:x=>P._say({k:'img',t:x.t,pic:x.av||''})});
+   else if(k==='rp')formSheet({title:'发红包 · 模拟',fields:[{k:'amt',l:'金额',t:'number',d:'8.88',req:1},{k:'t',l:'祝福语',ph:'恭喜发财，大吉大利'}],onSave:x=>P._say({k:'rp',amt:(+x.amt||0).toFixed(2),t:x.t||'恭喜发财，大吉大利'})});
+   else if(k==='tf')formSheet({title:'转账 · 模拟',fields:[{k:'amt',l:'金额',t:'number',d:'52',req:1},{k:'t',l:'备注（可选）',ph:'请你喝奶茶'}],onSave:x=>P._say({k:'tf',amt:(+x.amt||0).toFixed(2),t:x.t||''})});
+   else if(k==='pat')P._say({k:'pat',t:'我拍了拍 '+c.name});
+   else if(k==='regen')P._reply(true);
+   else if(k==='set')push(wxSetPage,{id:c.id})};
+ }
+ P._say=say;P._reply=doReply;
+ comp.classList.toggle('open',!!P.plus);
+ /* message actions */
+ v.on('rp',(el,d)=>{const m=th.find(x=>x.id===d.id);if(!m)return;if(m.me){toast(m.st==='got'?c.name+'已经领取了':'等 '+c.name+' 来领');return}if(m.st==='got'){toast('已经领过啦');return}
+  sheet({title:'',ok:null,html:'<div class="wxopen"><div class="wxav lg" style="margin:0 auto">'+(c.av?phImg(c.av):'<span>'+esc(c.mono)+'</span>')+'</div><div style="margin-top:10px">'+esc(c.name)+' 发出的红包</div><div class="sub" style="margin-top:6px">'+esc(m.t)+'</div><button class="wxopenb" data-o>開</button></div>',onMount(b,close){$('[data-o]',b).onclick=()=>{WC.upd(c.id,m.id,x=>{x.st='got'});WC.add(c.id,{me:1,k:'sys',t:'你领取了'+c.name+'的红包 ¥'+m.amt});close();toast('领到 ¥'+m.amt+'（模拟）');re()}}})});
+ v.on('tf',async(el,d)=>{const m=th.find(x=>x.id===d.id);if(!m)return;if(m.me){toast(m.st==='got'?c.name+'已收款':m.st==='back'?'已退还':'等 '+c.name+' 收款');return}if(m.st){toast('已处理');return}
+  menu(c.name+' 转账 ¥'+m.amt,[{l:'收款',fn:()=>{WC.upd(c.id,m.id,x=>{x.st='got'});WC.add(c.id,{me:1,k:'sys',t:'你已收款 ¥'+m.amt});re()}},{l:'退还',fn:()=>{WC.upd(c.id,m.id,x=>{x.st='back'});WC.add(c.id,{me:1,k:'sys',t:'你退还了'+c.name+'的转账'});re()}}])});
+ v.on('vo',(el,d)=>{const m=th.find(x=>x.id===d.id);if(!m)return;el.classList.toggle('show');if(!m.me&&typeof Speak!=='undefined'&&VOICE_P[c.id])Speak.say(m.t,c.id)});
+ v.on('pav',()=>say({k:'pat',t:'我拍了拍 '+c.name}));
+ /* long press menu */
+  const openMenu=(el)=>{const id=el.dataset.mid;const m=WC.ms(c.id).find(x=>x.id===id);if(!m)return;const items=[];
+  if(m.k==='text'||m.k==='voice')items.push({l:'复制',fn:()=>{try{navigator.clipboard.writeText(m.t);toast('已复制')}catch(e){toast('复制失败')}}});
+  if(m.k==='text')items.push({l:'编辑',fn:()=>formSheet({title:'编辑消息',fields:[{k:'t',l:'',t:'textarea',rows:4,req:1}],data:m,onSave:x=>{WC.upd(c.id,m.id,y=>{y.t=x.t});re()}})});
+  if(m.me&&m.k!=='sys'&&m.k!=='recall')items.push({l:'撤回',fn:()=>{WC.upd(c.id,m.id,y=>{y.k='recall'});re()}});
+  if(!m.me)items.push({l:'重新回复',fn:()=>doReply(true)});
+  items.push({l:'删除',danger:true,fn:()=>{WC.setMs(c.id,WC.ms(c.id).filter(x=>x.id!==m.id));re()}});
+  menu('消息',items)};
+ P._menu=openMenu;
+ if(!P.lpb){P.lpb=1;let lp=null;const body=v.body;
+ body.addEventListener('touchstart',e=>{const el=e.target.closest('[data-mid]');if(!el)return;lp=setTimeout(()=>{lp=null;P._menu(el)},480)},{passive:true});
+ ['touchend','touchmove','touchcancel'].forEach(n=>body.addEventListener(n,()=>{if(lp){clearTimeout(lp);lp=null}},{passive:true}));
+ body.addEventListener('contextmenu',e=>{const el=e.target.closest('[data-mid]');if(el){e.preventDefault();P._menu(el)}})}
+ if(!P.scrolled){P.scrolled=1;scroll()}}};
+function wxMsgHTML(m,c,isLastMine){const side=m.me?'me':'th';const mid=' data-mid="'+m.id+'"';
+ if(m.k==='sys')return '<div class="wxsys">'+esc(m.t)+'</div>';
+ if(m.k==='pat')return '<div class="wxsys">'+esc(m.t)+'</div>';
+ if(m.k==='recall')return '<div class="wxsys"'+mid+'>'+(m.me?'你':esc(c.name))+'撤回了一条消息</div>';
+ const av=m.me?'':'<div data-act="pav">'+wxAv(c,'sm')+'</div>';let b='';
+ switch(m.k){
+  case 'voice':{const s=Math.max(2,Math.min(59,Math.round(m.t.length/3.5)));b='<div class="wxb wxvo"'+mid+' data-act="vo" data-id="'+m.id+'" style="min-width:'+Math.min(190,70+s*4)+'px"><div class="wxvr">'+(m.me?s+'″ <i class="wxw"></i>':'<i class="wxw"></i> '+s+'″')+'</div><div class="wxvt">'+esc(m.t)+'</div></div>';break}
+  case 'sticker':b='<div class="wxstk"'+mid+'><div class="wxstki">'+wxStickerGlyph(m.t)+'</div><div class="wxstkt">'+esc(m.t)+'</div></div>';break;
+  case 'img':b='<div class="wximg"'+mid+'>'+(m.pic?phImg(m.pic):'<div class="wximgph">'+ico('cam')+'</div>')+'<div class="wximgt">'+esc(m.t)+'</div></div>';break;
+  case 'rp':b='<div class="wxrpk'+(m.st?' done':'')+'"'+mid+' data-act="rp" data-id="'+m.id+'"><div class="wxrpt"><b>福</b><div><div>'+esc(m.t||'恭喜发财，大吉大利')+'</div>'+(m.st?'<div class="wxrps">已被领取</div>':'')+'</div></div><div class="wxrpf">微信红包 · 模拟</div></div>';break;
+  case 'tf':b='<div class="wxrpk wxtf'+(m.st?' done':'')+'"'+mid+' data-act="tf" data-id="'+m.id+'"><div class="wxrpt"><b>¥</b><div><div>¥'+esc(m.amt)+'</div><div class="wxrps">'+(m.st==='got'?'已收款':m.st==='back'?'已退还':esc(m.t||'转账'))+'</div></div></div><div class="wxrpf">微信转账 · 模拟</div></div>';break;
+  default:b='<div class="wxb"'+mid+'>'+esc(m.t)+'</div>'}
+ return '<div class="wxm '+side+'">'+av+'<div class="wxcol">'+b+(m.me&&isLastMine&&m.read?'<div class="wxread">已读</div>':'')+'</div></div>'}
+const WX_STK=[['猫猫探头','(=ↀωↀ=)'],['点头','(・ω・)ノ'],['委屈','(；´д｀)'],['抱抱','(っ´▽`)っ'],['震惊','Σ(ﾟдﾟ)'],['生气','(╬￣皿￣)'],['偷笑','(￣▽￣)'],['晚安','(｡-ω-)zzZ'],['比心','(｡♥‿♥｡)'],['摸摸头','(´・ω・)ﾉ'],['无语','(¬_¬)'],['哭哭','(ಥ_ಥ)']];
+function wxStickerGlyph(t){const f=WX_STK.find(x=>t&&t.indexOf(x[0])>=0);if(f)return esc(f[1]);const r=rng(t||'x');return esc(pk(r,WX_STK)[1])}
+function wxStickerSheet(cb){sheet({title:'表情',ok:null,html:'<div class="wxstkg">'+WX_STK.map((x,i)=>'<button data-i="'+i+'"><b>'+esc(x[1])+'</b><span>'+x[0]+'</span></button>').join('')+'</div><div class="fld" style="margin-top:12px"><label>或者描述一个表情包</label><input type="text" data-own placeholder="一只狗狗疯狂摇尾巴"></div><button class="obtn" data-ok style="width:100%;margin-top:6px">发送</button>',
+ onMount(b,close){b.onclick=e=>{const x=e.target.closest('[data-i]');if(x){close();cb(WX_STK[+x.dataset.i][0])}};$('[data-ok]',b).onclick=()=>{const t=$('[data-own]',b).value.trim();if(!t)return toast('写一下表情包的样子');close();cb(t)}}})}
+
+/* ---------- 微信首页 ---------- */
+app('msg',{t:'微信',e:'WECHAT',icon:'msg',render(v){const cs=WC.cs().slice().sort((a,b)=>{if(!!b.pin!==!!a.pin)return b.pin?1:-1;const la=(WC.ms(a.id).slice(-1)[0]||{ts:0}).ts,lb=(WC.ms(b.id).slice(-1)[0]||{ts:0}).ts;return lb-la});
+ v.html(cs.map(c=>{const l=WC.ms(c.id).filter(m=>!(m.k==='sys'&&false)).slice(-1)[0];const n=WC.unread(c.id);
+  return '<div class="li wxli'+(c.pin?' pin':'')+'" data-act="open" data-id="'+c.id+'"><div class="wxavw">'+wxAv(c)+(n?'<em class="wxbadge">'+(n>99?'99+':n)+'</em>':'')+'</div><div class="m"><div class="t">'+esc(c.name)+'</div><div class="s ell">'+esc(wxPreview(l,c))+'</div></div><span class="d">'+(l?wxTime(l.ts):'')+'</span></div>'}).join('')+
+  '<div class="sub" style="text-align:center;margin-top:18px;line-height:1.9">TA 不会自己回，想听 TA 说话就点「让TA回复」。<br>右上角可以添加角色、贴人设、改提示词。</div>');
+ v.on('open',(el,d)=>push(wxRoom,{id:d.id}));v.cta(null);
+ v.right('plus',()=>menu('微信',[
+  {l:'添加角色（贴人设）',fn:()=>formSheet({title:'添加角色',top:'<div class="sub" style="margin-bottom:10px">名字必填，人设整段粘贴就好。</div>',fields:[{k:'name',l:'名字',req:1,ph:'林屿'},{k:'note',l:'备注 / 签名（可选）',ph:'便利店夜班店员'},{k:'av',l:'头像（可选）',t:'photo'},{k:'persona',l:'人设',t:'textarea',rows:10,ph:'性格、说话方式、口头禅、经历、和你的关系……'},{k:'greet',l:'开场白（可选，一行一条）',t:'textarea',rows:2,ph:'在吗'}],
+    onSave:x=>{const c={id:'c'+uid(),name:x.name,mono:x.name.slice(0,1),note:x.note,av:x.av||'',persona:x.persona,greet:x.greet,minN:1,maxN:4,ctx:30,pin:0,prompt:''};WC.save(c);v.refresh();setTimeout(()=>push(wxRoom,{id:c.id}),250)}})},
+  {l:'我的人设',fn:()=>formSheet({title:'我的人设',top:'<div class="sub" style="margin-bottom:10px">告诉角色你是谁。名字在 设置 里改（现在叫「'+esc(meName())+'」）。</div>',fields:[{k:'persona',l:'',t:'textarea',rows:8,ph:'比如：大二学生，住校，怕冷，最近在准备期末考试。'}],data:WC.me(),onSave:x=>{DB.set('wx_me',{persona:x.persona});toast('已保存')}})},
+  {l:'内置提示词（活人感）',fn:()=>formSheet({title:'内置提示词',top:'<div class="sub" style="margin-bottom:10px">所有角色通用。可用 {{char}} {{user}} {{time}} {{gap}} {{min}} {{max}}。消息格式说明会自动附在后面。</div>',fields:[{k:'p',l:'',t:'textarea',rows:16}],data:{p:WC.prompt()},onSave:x=>{DB.set('wx_prompt',x.p&&x.p!==WX_PROMPT_DEFAULT?x.p:null);toast('已保存')},onMount(b){const r=document.createElement('button');r.className='obtn sm';r.style.marginTop='8px';r.textContent='恢复默认';r.onclick=()=>{$('[data-k="p"]',b).value=WX_PROMPT_DEFAULT};$('.fld',b).appendChild(r)}})}
+ ]))}});
 
 /* ================= desktop ================= */
 const PERIOD=h=>h<5?'安静的深夜':h<8?'微亮的清晨':h<11?'慢慢的上午':h<13?'明亮的正午':h<17?'安静的午后':h<19?'温柔的傍晚':'暖暖的夜晚';
