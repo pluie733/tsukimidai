@@ -457,3 +457,21 @@ a.obtn{color:inherit;text-decoration:none}
 .wxopenb{margin-top:22px;width:84px;height:84px;border-radius:50%;background:#e8c37a;color:#b23b28;font-family:var(--dsp);font-size:32px;border:0;box-shadow:0 4px 14px rgba(0,0,0,.15)}
 .wxstkg{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.wxstkg button{background:#fff;border:1px solid #e6e6e4;border-radius:10px;padding:12px 4px;display:flex;flex-direction:column;align-items:center;gap:5px}
 .wxstkg b{font-weight:400;font-size:15px;white-space:nowrap}.wxstkg span{font-size:10.5px;color:#888}
+/* ===== 微信 v1.2 ===== */
+.wxav.xl{width:72px;height:72px;font-size:30px;border-radius:14px}
+.wcicon{background:#fff;border:1px solid var(--ink)}.wcicon svg{width:18px;height:18px}
+.wctabs{margin:0 0 6px;gap:8px}.wctabs .tag{font-size:12px;padding:5px 14px}
+.wcphead{display:flex;gap:16px;align-items:center;padding:6px 0 12px}
+.wcpn{font-size:21px;letter-spacing:2px;margin-bottom:4px;word-break:break-all}
+.wcsign{font-size:12.5px;color:#666;line-height:1.7;padding:10px 12px;background:#f3f3f1;border-radius:8px;margin-bottom:10px}
+.wcsw{padding:12px 0;border-bottom:1px solid #eeeeec;margin:0}.wcsw label{font-size:14px;letter-spacing:.5px;color:var(--ink)}
+.wcavg{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.wcavg button{display:flex;flex-direction:column;gap:5px;align-items:stretch;background:none;border:0;padding:0}
+.wcavg .ph{width:100%;aspect-ratio:1;height:auto;border-radius:10px;margin:0;border:0;overflow:hidden}.wcavg .ph img{width:100%;height:100%;object-fit:cover}
+.wcavg span{font-size:10.5px;color:#777;text-align:left;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.wcavadd{border:1px dashed #ccc!important;border-radius:10px;aspect-ratio:1;align-items:center!important;justify-content:center}
+.wcpre{white-space:pre-wrap;font-size:12px;line-height:1.85;color:#444;letter-spacing:.3px;-webkit-user-select:text;user-select:text}
+.wcimp{margin-top:8px}
+.wxq{display:flex;gap:8px;align-items:center;font-size:12px;color:#666;background:#eceae6;border-radius:6px;padding:6px 10px;margin-bottom:7px}.wxq span{flex:1;min-width:0}.wxq b{font-weight:400;font-size:16px;padding:0 4px;cursor:pointer}
+.wxqm{font-size:11.5px;color:#888;background:#e8e8e5;border-radius:5px;padding:5px 8px;margin-top:4px;max-width:100%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.wxm.me .wxav.sm{background:#fff;color:var(--ink);border:1px solid var(--ink)}

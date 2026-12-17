@@ -1,5 +1,5 @@
 (function(){'use strict';
-const VER='1.1.5';
+const VER='1.2.0';
 /* ================= utils ================= */
 const $=(s,r)=>(r||document).querySelector(s), $$=(s,r)=>Array.from((r||document).querySelectorAll(s));
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -1291,33 +1291,38 @@ app('calc',{t:'算盘',e:'CALC',icon:'calc',render(v,P){P.mode=P.mode||'game';co
   if(/NaN|Infinity/.test(S.cur)){S.cur='0';S.expr='不能除以零';S.acc=null;S.op=null;S.fresh=true}v.refresh()});
  v.on('bead',(el,d)=>{const ds=beadFlip(digits,+d.ri,d.b);S.cur=String(+ds.join(''));S.fresh=false;v.refresh()});v.cta(null)}});
 
-/* ================= 微信：和角色聊天（手动回复 · 活人感 · 人设） ================= */
-const WX_PROMPT_DEFAULT=`你现在就是{{char}}本人，正在用手机微信和{{user}}聊天。你不是 AI，也不是助手，永远不要提到"人设""扮演""模型""设定"这些词。
-
-像真人发微信那样说话：
-· 一次发 {{min}} 到 {{max}} 条消息，每条单独占一行。短句为主，一条一般不超过 25 个字。
-· 口语化。可以用语气词（嗯、啊、诶、嘛、哈哈哈），可以不打句号，偶尔打错字、偶尔只回一个"？"或"哈哈哈哈哈"。
-· 你有自己的生活、情绪和小脾气。会分享自己正在做的事，会反问、吐槽、撒娇、走神、岔开话题，不必每句都接，不要一味讨好，也不要说教。
-· 记得之前聊过的事，前后说法一致。
-· 留意现在的时间和隔了多久没聊：深夜会困，饭点会饿，隔了很久会问对方去哪了。
-· 不写书面语、排比和总结句，不说"作为……""希望你……"，不加动作描写和括号旁白。
-
-现在是 {{time}}。{{gap}}`;
-const WX_FMT=`【消息格式】普通文字直接写，一行一条。需要时可以单独一行使用这些格式（不要滥用，大多数时候发文字就好）：
+/* ================= 微信 v1.2：档案 · 导入角色 · 头像 · 内置活人感/贴人设 · 手动回复 ================= */
+const WC_LIVE=`【活人感 · 内置】
+你就是{{char}}本人，此刻正拿着自己的手机，用微信和{{user}}聊天。你不是 AI、不是助手、不是客服，也不是在"扮演"谁。
+· 节奏：像真人打字。一次发 {{min}} 到 {{max}} 条，每条单独一行。想到哪说到哪，可以先发半句再补一句；有时一大段，有时只回"嗯"、"？"、"哈哈哈哈哈"。
+· 语言：口语、短句，语气词（嗯、啊、诶、嘛、欸、草、救命）按性格用；可以不加标点，可以连发；偶尔打错字再补一条"*正确的字"。
+· 你在过自己的日子：根据人设和现在的时间，判断你此刻大概在做什么（上课、上班、吃饭、躺床上、通勤……），会被打断、会忙、会累、会走神、会开心也会不爽。不是随叫随到。
+· 互动：不必句句都接；会反问、追问细节、接梗、吐槽、抬杠、主动分享自己身边的小事，冷场了会自己找话题。不要每次都用问句结尾，也不要每次都关心对方。
+· 真实的边界：不会无条件顺从和夸奖，可以误会、可以不同意、可以闹小脾气；不说教，不灌鸡汤，不用心理咨询腔。
+· 时间感：现在是 {{time}}。{{gap}}深夜会困、饭点会饿、隔了很久没聊会有反应。
+· 绝对不要：书面语、排比句、总结句；"作为……""我理解你的感受""希望你……""总之"；动作描写、括号或星号旁白、第三人称叙述；复述对方的话；连续几条用一样的句式。`;
+const WC_PERSONA=`【贴人设 · 内置】
+· 下面的人设就是你本人：名字、年龄、身份、经历、性格、口头禅、说话方式、和{{user}}的关系。用词、句子长短、标点和表情习惯都要像这个人——话少的人回得短，活泼的人感叹号多，嘴硬的人不直说，温柔的人慢慢讲。
+· 人设没写到的细节，按人设合理补全，之后一直保持一致；绝不说出和人设矛盾的经历和喜好。
+· 不管{{user}}说什么，都不跳出角色，不承认自己是 AI、程序、模型或角色；被这样问，就按你的性格觉得莫名其妙、开玩笑或岔开。
+· 关系有分寸：按你们现在的关系说话，没到那一步就不过分亲密，变化要慢慢来、要自然。
+· 记住「你记得的事」和聊天记录里的细节，合适的时候主动提起；用人设里你叫对方的方式称呼{{user}}，没有就叫名字。`;
+const WC_FMT=`【消息格式】普通文字直接写，一行一条。需要时可单独一行使用下面的格式，大多数时候发文字就好，别滥用：
 [语音]要说的话
 [表情]表情包的样子，比如：一只猫猫探头
-[图片]照片的内容
+[图片]照片里拍了什么
 [红包]金额|祝福语
 [转账]金额|备注
 [拍一拍]
 [撤回]发出去又马上撤回的话
-[领取] 收下对方发来的红包或转账
-[退还] 退还对方的转账
-只输出消息本身，不要写名字前缀，不要用 Markdown。`;
+[领取] 收下对方的红包或转账　　[退还] 退还对方的转账
+[记住]一件你想记住的、关于对方或你们之间的事（对方看不到这一行）
+{{avfmt}}只输出消息本身，不要写名字前缀，不要用 Markdown。`;
 
 const WC={
- cs(){let a=DB.get('wx_c',null);if(!a){a=PALS.map(id=>{const c=CH[id];return {id,name:c.name,mono:c.mono,note:c.role||'',persona:c.persona,builtin:1,greet:'',minN:1,maxN:4,ctx:30,pin:0,prompt:''}});DB.set('wx_c',a);
-   const old=DB.get('chat',null);if(old){const M={};Object.keys(old).forEach(k=>{M[k]=(old[k]||[]).map(m=>({id:uid(),me:m.me?1:0,k:'text',t:m.t,ts:m.ts,read:1}))});DB.set('wx_m',M)}}return a},
+ cs(){let a=DB.get('wx_c',null);if(!a){a=PALS.map(id=>{const c=CH[id];return {id,name:c.name,mono:c.mono,note:c.role||'',persona:c.persona,builtin:1,greet:'',minN:1,maxN:4,ctx:30,pin:0,extra:''}});DB.set('wx_c',a);
+   const old=DB.get('chat',null);if(old&&!DB.get('wx_m',null)){const M={};Object.keys(old).forEach(k=>{M[k]=(old[k]||[]).map(m=>({id:uid(),me:m.me?1:0,k:'text',t:m.t,ts:m.ts,read:1}))});DB.set('wx_m',M)}}
+  a.forEach(c=>{if(c.prompt&&!c.extra){c.extra=c.prompt;delete c.prompt}if(c.allowAv==null)c.allowAv=true;if(c.allowNick==null)c.allowNick=true;if(!c.mems)c.mems=[];if(!c.avs)c.avs=[];if(c.note&&c.sign==null){c.sign='';}});return a},
  c(id){return this.cs().find(x=>x.id===id)},
  save(c){const a=this.cs();const i=a.findIndex(x=>x.id===c.id);if(i>=0)a[i]=c;else a.push(c);DB.set('wx_c',a)},
  del(id){DB.set('wx_c',this.cs().filter(x=>x.id!==id));const M=DB.get('wx_m',{});delete M[id];DB.set('wx_m',M)},
@@ -1325,146 +1330,276 @@ const WC={
  setMs(id,arr){const M=DB.get('wx_m',{});M[id]=arr.slice(-800);DB.set('wx_m',M)},
  add(id,m){const a=this.ms(id);m.id=m.id||uid();m.ts=m.ts||Date.now();a.push(m);this.setMs(id,a);return m},
  upd(id,mid,fn){const a=this.ms(id);const m=a.find(x=>x.id===mid);if(m){fn(m);this.setMs(id,a)}return m},
- me(){return DB.get('wx_me',{persona:''})},
- prompt(){return DB.get('wx_prompt',null)||WX_PROMPT_DEFAULT},
+ me(){const m=DB.get('wx_me',{});if(!Array.isArray(m.personas)){m.personas=[];if(m.persona&&String(m.persona).trim())m.personas.push({id:'p'+uid(),name:'我的人设',text:m.persona});delete m.persona;if(m.personas[0])m.pid=m.personas[0].id;DB.set('wx_me',m)}return m},
+ setMe(m){DB.set('wx_me',m)},
+ cfg(){return Object.assign({live:true,persona:true,extra:''},DB.get('wx_cfg',{}))},
+ setCfg(o){DB.set('wx_cfg',Object.assign(this.cfg(),o))},
  seen(id){const s=DB.get('wx_seen',{});return s[id]||0},
  markSeen(id){const s=DB.get('wx_seen',{});s[id]=Date.now();DB.set('wx_seen',s)},
  unread(id){const t=this.seen(id);return this.ms(id).filter(m=>!m.me&&m.k!=='sys'&&m.ts>t).length}
 };
-const wxAv=(c,cls)=>c&&c.av?'<div class="wxav '+(cls||'')+'">'+phImg(c.av)+'</div>':'<div class="wxav '+(cls||'')+'"><span>'+esc((c&&c.mono)||'?')+'</span></div>';
-function wxPreview(m,c){if(!m)return c.note||'';const who=m.me?'':'';const t={text:m.t,voice:'[语音]',sticker:'[表情]',img:'[图片]',rp:'[红包] '+(m.t||'恭喜发财，大吉大利'),tf:'[转账] ¥'+m.amt,pat:m.t,sys:m.t,recall:(m.me?'你':c.name)+'撤回了一条消息'}[m.k]||m.t;return who+t}
+const dn=c=>c?(c.remark||c.nick||c.name):'';
+const wxAv=(c,cls)=>c&&c.av?'<div class="wxav '+(cls||'')+'">'+phImg(c.av)+'</div>':'<div class="wxav '+(cls||'')+'"><span>'+esc((c&&(c.mono||(c.name||'').slice(0,1)))||'?')+'</span></div>';
+const meAv=(cls)=>{const m=WC.me();return wxAv({av:m.av,mono:m.mono||meName().slice(0,1)},cls)};
+function wxPreview(m,c){if(!m)return c.sign||c.note||'';const t={text:m.t,voice:'[语音]',sticker:'[表情]',img:'[图片]',rp:'[红包] '+(m.t||'恭喜发财，大吉大利'),tf:'[转账] ¥'+m.amt,pat:m.t,sys:m.t,recall:(m.me?'你':dn(c))+'撤回了一条消息'}[m.k]||m.t;return t}
 function wxTime(ts){const d=new Date(ts);const n=new Date();if(ymd(d)===ymd(n))return hm(d);const y=new Date(n);y.setDate(n.getDate()-1);if(ymd(d)===ymd(y))return '昨天';return (d.getMonth()+1)+'/'+d.getDate()}
 function wxStamp(ts){const d=new Date(ts);const n=new Date();if(ymd(d)===ymd(n))return hm(d);const y=new Date(n);y.setDate(n.getDate()-1);if(ymd(d)===ymd(y))return '昨天 '+hm(d);return (d.getMonth()+1)+'月'+d.getDate()+'日 '+hm(d)}
 function wxGap(ms){if(ms<3*6e4)return '';const m=Math.round(ms/6e4);if(m<60)return '距离上一条消息过去了'+m+'分钟。';const h=Math.round(m/60);if(h<48)return '距离上一条消息过去了大约'+h+'小时。';return '你们已经有'+Math.round(h/24)+'天没聊天了。'}
-function wxAsText(m,c){const me=meName();switch(m.k){case 'voice':return '[语音]'+m.t;case 'sticker':return '[表情]'+m.t;case 'img':return '[图片]'+(m.t||'一张照片');case 'rp':return '[红包]'+m.amt+'|'+(m.t||'恭喜发财')+(m.st==='got'?'（已被领取）':'（还没领取）');case 'tf':return '[转账]'+m.amt+'|'+(m.t||'')+(m.st==='got'?'（已收款）':m.st==='back'?'（已退还）':'（待收款）');case 'pat':return '['+m.t+']';case 'recall':return m.me?'[你撤回了一条消息]':'[你撤回了：'+(m.t||'')+']';case 'sys':return '['+m.t+']';default:return m.t}}
-function wxBuild(c){const me=meName();const ms=WC.ms(c.id).filter(m=>!(m.k==='sys'&&m.loc));const hist=ms.slice(-(c.ctx||30));const lastTs=hist.length>1?hist[hist.length-2].ts:0;const lastMine=hist.filter(m=>m.me).pop();
+function wxAsText(m,c){let t;switch(m.k){case 'voice':t='[语音]'+m.t;break;case 'sticker':t='[表情]'+m.t;break;case 'img':t='[图片]'+(m.t||'一张照片');break;case 'rp':t='[红包]'+m.amt+'|'+(m.t||'恭喜发财')+(m.st==='got'?'（已被领取）':'（还没领取）');break;case 'tf':t='[转账]'+m.amt+'|'+(m.t||'')+(m.st==='got'?'（已收款）':m.st==='back'?'（已退还）':'（待收款）');break;case 'pat':case 'sys':t='['+m.t+']';break;case 'recall':t=m.me?'[对方撤回了一条消息]':'[你撤回了：'+(m.t||'')+']';break;default:t=m.t}
+ if(m.q&&m.q.t)t='「引用 '+m.q.w+'：'+String(m.q.t).slice(0,40)+'」\n'+t;return t}
+function wcPersonaOf(c){const M=WC.me();if(c&&c.mePid==='none')return null;return (M.personas||[]).find(p=>p.id===(c&&c.mePid))||(M.personas||[]).find(p=>p.id===M.pid)||null}
+function wcMeBlock(c){const M=WC.me();const me=meName();const info=[M.gender&&'性别：'+M.gender,M.age&&'年龄：'+M.age,M.bday&&'生日：'+M.bday,M.job&&'身份：'+M.job,M.sign&&'微信签名：'+M.sign].filter(Boolean).join('；');const p=wcPersonaOf(c);
+ return '【'+me+'（正在和你聊天的人）】\n名字：'+me+(info?'\n'+info:'')+(p?'\n'+p.text:'')}
+function wcRoleBlock(c){const L=[['名字',c.name],['微信昵称',c.nick],[meName()+'给你的备注',c.remark],['性别',c.gender],['年龄',c.age],['生日',c.bday],['身份',c.job||c.note],['地区',c.region],['微信签名',c.sign],['你和'+meName()+'的关系',c.rel]].filter(x=>x[1]).map(x=>x[0]+'：'+x[1]).join('\n');
+ let s='【'+c.name+' 的人设】\n'+L+'\n'+(c.persona||'（人设没写，就按名字自然地当一个真实的人）');if(c.world)s+='\n\n【补充设定 / 世界观】\n'+c.world;
+ const mm=(c.mems||[]).slice(-30);if(mm.length)s+='\n\n【你记得的事】\n'+mm.map(x=>'· '+x.t).join('\n');return s}
+function wcAvFmt(c){if(!c.allowAv&&!c.allowNick)return '';let s='';if(c.allowAv){s+='[换头像:还原] 换回原来的头像\n';if(WC.me().av)s+='[换头像:截取USER头像|左半/右半/上半/下半/中间/整张] 截取对方头像的一部分当情侣头像（吃醋、撒娇、打赌输了时才用，很少用）\n';if((c.avs||[]).length)s+='[换头像:序号] 换成你相册里的某张：'+c.avs.map((x,i)=>(i+1)+'.'+(x.cap||'照片')).join('；')+'\n'}if(c.allowNick)s+='[改昵称]新的微信昵称　[改签名]新的微信签名（心情变了才改，很少用）\n';return s?'换头像/改资料（极少使用，用了之后自然地提一句）：\n'+s:''}
+function wxBuild(c){const me=meName();const cfg=WC.cfg();const ms=WC.ms(c.id);const hist=ms.slice(-(c.ctx||30));const lastMine=hist.filter(m=>m.me).pop();
  const now=new Date();const tstr=now.getFullYear()+'年'+(now.getMonth()+1)+'月'+now.getDate()+'日 星期'+WD[now.getDay()]+' '+hm(now);
- const prevChar=ms.filter(m=>!m.me).pop();const gap=prevChar?wxGap((lastMine?lastMine.ts:Date.now())-prevChar.ts):'这是你们第一次聊天。';
- const fill=s=>String(s||'').replace(/\{\{char\}\}/g,c.name).replace(/\{\{user\}\}/g,me).replace(/\{\{min\}\}/g,c.minN||1).replace(/\{\{max\}\}/g,c.maxN||4).replace(/\{\{time\}\}/g,tstr).replace(/\{\{gap\}\}/g,gap);
- const mp=WC.me().persona;
- let sys=fill(c.prompt||WC.prompt())+'\n\n【'+c.name+' 的人设】\n'+fill(c.persona||'（未填写）')+'\n\n【'+me+'（和你聊天的人）】\n'+(mp?fill(mp):'TA 叫'+me+'。')+'\n\n'+WX_FMT;
- const out=[{role:'system',content:sys}];let buf=null;
- hist.forEach(m=>{const role=m.me?'user':'assistant';let t=wxAsText(m,c);if(buf&&buf.role===role)buf.content+='\n'+t;else{buf={role,content:t};out.push(buf)}});
- if(!buf||buf.role!=='user')out.push({role:'user',content:'（'+me+'没有说话，你可以继续发消息）'});
+ const prevChar=ms.filter(m=>!m.me&&m.k!=='sys').pop();const gap=prevChar?wxGap((lastMine?lastMine.ts:Date.now())-prevChar.ts):'这是你们第一次聊天。';
+ const fill=s=>String(s||'').replace(/\{\{char\}\}|<bot>/gi,c.name).replace(/\{\{user\}\}|<user>/gi,me).replace(/\{\{min\}\}/g,c.minN||1).replace(/\{\{max\}\}/g,c.maxN||4).replace(/\{\{time\}\}/g,tstr).replace(/\{\{gap\}\}/g,gap).replace(/\{\{avfmt\}\}/g,wcAvFmt(c));
+ const parts=[];
+ parts.push(cfg.live?WC_LIVE:'你是{{char}}，正在用微信和{{user}}聊天。一次发 {{min}} 到 {{max}} 条，每条一行。现在是 {{time}}。{{gap}}');
+ if(cfg.persona)parts.push(WC_PERSONA);
+ parts.push(wcRoleBlock(c));parts.push(wcMeBlock(c));
+ if(cfg.extra)parts.push('【补充要求】\n'+cfg.extra);if(c.extra)parts.push('【对这个角色的补充要求】\n'+c.extra);
+ parts.push(WC_FMT);
+ const out=[{role:'system',content:fill(parts.join('\n\n'))}];let buf=null;
+ hist.forEach(m=>{const role=m.me?'user':'assistant';const t=wxAsText(m,c);if(buf&&buf.role===role)buf.content+='\n'+t;else{buf={role,content:t};out.push(buf)}});
+ if(!buf||buf.role!=='user')out.push({role:'user',content:'（'+me+'没有说话，你可以接着发消息）'});
  return out}
 function wxParse(txt,c){let lines=String(txt).replace(/\r/g,'').replace(/```[\s\S]*?```/g,'').split('\n').map(s=>s.trim()).filter(Boolean);
- const nm=new RegExp('^(?:'+c.name.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'|你|我)\\s*[:：]\\s*');
- const out=[];lines.forEach(l=>{l=l.replace(nm,'').replace(/^[-•·*]\s*/,'').replace(/\*\*/g,'');if(!l)return;
-  let m;
-  if((m=l.match(/^[\[【](语音)[\]】]\s*(.+)/)))out.push({k:'voice',t:m[2]});
-  else if((m=l.match(/^[\[【](表情|表情包)[\]】]\s*(.*)/)))out.push({k:'sticker',t:m[2]||'一个表情'});
-  else if((m=l.match(/^[\[【](图片|照片)[\]】]\s*(.*)/)))out.push({k:'img',t:m[2]||'一张照片'});
-  else if((m=l.match(/^[\[【]红包[\]】]\s*([\d.]+)?\s*[|｜]?\s*(.*)/)))out.push({k:'rp',amt:(+m[1]||8.88).toFixed(2),t:m[2]||'恭喜发财，大吉大利'});
-  else if((m=l.match(/^[\[【]转账[\]】]\s*([\d.]+)?\s*[|｜]?\s*(.*)/)))out.push({k:'tf',amt:(+m[1]||52).toFixed(2),t:m[2]||''});
+ const nm=new RegExp('^(?:'+[c.name,c.nick,c.remark].filter(Boolean).map(x=>x.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')).join('|')+')\\s*[:：]\\s*');
+ const out=[];lines.forEach(l=>{l=l.replace(nm,'').replace(/^[-•·*]\s*/,'').replace(/\*\*/g,'').replace(/^「(.*)」$/,'$1');if(!l)return;let m;
+  if((m=l.match(/^[\[【]语音\s*\d*[″"秒s]?[\]】]\s*(.+)/)))out.push({k:'voice',t:m[1]});
+  else if((m=l.match(/^[\[【](?:表情|表情包|贴纸)[:：]?\s*([^\]】]*)[\]】]\s*(.*)/)))out.push({k:'sticker',t:(m[1]||m[2]||'一个表情').trim()});
+  else if((m=l.match(/^[\[【](?:图片|照片)[:：]?\s*([^\]】]*)[\]】]\s*(.*)/)))out.push({k:'img',t:(m[1]||m[2]||'一张照片').trim()});
+  else if((m=l.match(/^[\[【]红包[:：]?\s*([\d.]+)?\s*[|｜]?\s*([^\]】]*)[\]】]?\s*(.*)/)))out.push({k:'rp',amt:(+m[1]||8.88).toFixed(2),t:(m[2]||m[3]||'恭喜发财，大吉大利').trim()});
+  else if((m=l.match(/^[\[【]转账[:：]?\s*¥?([\d.]+)?\s*[|｜]?\s*([^\]】]*)[\]】]?\s*(.*)/)))out.push({k:'tf',amt:(+m[1]||52).toFixed(2),t:(m[2]||m[3]||'').trim()});
   else if(/^[\[【]拍一拍[\]】]/.test(l))out.push({k:'pat'});
   else if((m=l.match(/^[\[【]撤回[\]】]\s*(.+)/)))out.push({k:'recallx',t:m[1]});
-  else if(/^[\[【](领取|收款|收下)[\]】]/.test(l))out.push({k:'take'});
-  else if(/^[\[【]退还[\]】]/.test(l))out.push({k:'giveback'});
-  else if(/^[\[【].{1,8}[\]】]$/.test(l))return;
-  else{ // split very long lines on sentence ends
-   const parts=l.length>40?l.split(/(?<=[。！？!?~～])/).map(s=>s.trim()).filter(Boolean):[l];parts.forEach(p=>out.push({k:'text',t:p}))}});
- return out.slice(0,12)}
+  else if(/^[\[【](领取|收款|收下|收下转账)[\]】]/.test(l))out.push({k:'take'});
+  else if(/^[\[【](退还|退还转账)[\]】]/.test(l))out.push({k:'giveback'});
+  else if((m=l.match(/^[\[【]记住[:：]?\s*([^\]】]*)[\]】]?\s*(.*)/)))out.push({k:'mem',t:(m[1]||m[2]).trim()});
+  else if((m=l.match(/^[\[【]换头像[:：]\s*([^\]】]*)[\]】]/)))out.push({k:'av',t:m[1].trim()});
+  else if((m=l.match(/^[\[【]改昵称[:：]?\s*([^\]】]*)[\]】]?\s*(.*)/)))out.push({k:'nick',t:(m[1]||m[2]).trim()});
+  else if((m=l.match(/^[\[【]改签名[:：]?\s*([^\]】]*)[\]】]?\s*(.*)/)))out.push({k:'sign',t:(m[1]||m[2]).trim()});
+  else if(/^[\[【][^\]】]{1,10}[\]】]$/.test(l))return;
+  else{const parts=l.length>42?l.split(/(?<=[。！？!?~～])/).map(s=>s.trim()).filter(Boolean):[l];parts.forEach(p=>out.push({k:'text',t:p}))}});
+ return out.slice(0,14)}
 function wxCanned(c){const r=Math.random;const b=CH[c.id];if(!b)return [];const n=1+Math.floor(r()*2);const pool=[].concat(b.chat.other,b.chat.doing,b.chat.cold);return pkN(r,pool,n).map(t=>({k:'text',t}))}
 
-/* ---------- 聊天设置 ---------- */
-const wxSetPage={t:'聊天设置',e:'SETTINGS',render(v,P){const c=WC.c(P.id);if(!c){v.back();return}
- const row=(act,l,val)=>'<div class="li wxrow" data-act="'+act+'"><div class="m"><div class="t">'+l+'</div>'+(val?'<div class="s ell">'+esc(val)+'</div>':'')+'</div><span class="d">'+ico('right')+'</span></div>';
- v.html('<div style="display:flex;align-items:center;gap:14px;padding:6px 0 16px">'+wxAv(c,'lg')+'<div><div style="font-size:18px;letter-spacing:2px">'+esc(c.name)+'</div><div class="sub" style="margin-top:4px">'+esc(c.note||'')+'</div></div></div>'+
-  '<div class="cap">角色</div>'+row('basic','名字 · 头像 · 备注',c.name+(c.note?' · '+c.note:''))+row('persona','人设',(c.persona||'还没贴人设').slice(0,40))+row('greet','开场白',c.greet||'（可不填）')+
-  '<div class="cap" style="margin-top:20px">回复</div>'+row('prompt','这个角色的提示词',c.prompt?'已单独设置':'用通用的内置提示词')+row('rhythm','一次回几条 · 记几条',(c.minN||1)+'–'+(c.maxN||4)+' 条 · 记住最近 '+(c.ctx||30)+' 条')+
-  '<div class="cap" style="margin-top:20px">其他</div>'+row('pin',c.pin?'取消置顶':'置顶聊天','')+row('clear','清空聊天记录','')+
-  (c.builtin?row('reset','恢复默认人设',''):row('remove','删除这个角色',''))+'<div style="height:30px"></div>');
- v.cta(null);
+/* ---------- images: crop user's avatar for a couple avatar ---------- */
+async function wcCropBlob(srcId,region){const b=await Blob$.get(srcId);if(!b)return null;const u=URL.createObjectURL(b);const im=await new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=rej;i.src=u}).catch(()=>null);URL.revokeObjectURL(u);if(!im)return null;
+ const W=im.naturalWidth,H=im.naturalHeight;let x=0,y=0,w=W,h=H;const r=region||'';
+ if(/左/.test(r)){w=W/2}else if(/右/.test(r)){x=W/2;w=W/2}else if(/上/.test(r)){h=H/2}else if(/下/.test(r)){y=H/2;h=H/2}else if(/中/.test(r)){x=W*.25;y=H*.25;w=W*.5;h=H*.5}
+ const s=Math.min(w,h);x+=(w-s)/2;y+=(h-s)/2;const c=document.createElement('canvas');c.width=c.height=320;c.getContext('2d').drawImage(im,x,y,s,s,0,0,320,320);
+ const out=await new Promise(res=>c.toBlob(res,'image/jpeg',.86));if(!out)return null;const id='img_'+uid();await Blob$.put(id,out);return id}
+
+/* ---------- file reading: txt / md / json / docx / html / png card ---------- */
+function wcDecode(buf){const u=new Uint8Array(buf);if(u[0]===0xFF&&u[1]===0xFE)return new TextDecoder('utf-16le').decode(u.subarray(2));try{return new TextDecoder('utf-8',{fatal:true}).decode(u).replace(/^\uFEFF/,'')}catch(e){}try{return new TextDecoder('gbk').decode(u)}catch(e){return new TextDecoder().decode(u)}}
+async function wcInflate(d){const s=new Blob([d]).stream().pipeThrough(new DecompressionStream('deflate-raw'));return new Uint8Array(await new Response(s).arrayBuffer())}
+async function wcUnzip(buf,want){const u=new Uint8Array(buf),dv=new DataView(buf);let e=-1;for(let i=u.length-22;i>=Math.max(0,u.length-70000);i--){if(dv.getUint32(i,true)===0x06054b50){e=i;break}}if(e<0)throw new Error('不是有效的 docx 文件');
+ const cnt=dv.getUint16(e+10,true);let p=dv.getUint32(e+16,true);const td=new TextDecoder();
+ for(let k=0;k<cnt;k++){if(dv.getUint32(p,true)!==0x02014b50)break;const meth=dv.getUint16(p+10,true),csz=dv.getUint32(p+20,true),nl=dv.getUint16(p+28,true),xl=dv.getUint16(p+30,true),cl=dv.getUint16(p+32,true),lo=dv.getUint32(p+42,true);const name=td.decode(u.subarray(p+46,p+46+nl));
+  if(name===want){const ln=dv.getUint16(lo+26,true),lx=dv.getUint16(lo+28,true);const d=u.subarray(lo+30+ln+lx,lo+30+ln+lx+csz);return meth===0?d:await wcInflate(d)}p+=46+nl+xl+cl}throw new Error('docx 里没有正文')}
+const wcEnt=s=>s.replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&quot;/g,'"').replace(/&apos;/g,"'").replace(/&#x([0-9a-f]+);/gi,(m,h)=>String.fromCodePoint(parseInt(h,16))).replace(/&#(\d+);/g,(m,d)=>String.fromCodePoint(+d)).replace(/&nbsp;/g,' ').replace(/&amp;/g,'&');
+async function wcFileText(f){const ext=((f.name||'').match(/\.([^.]+)$/)||['',''])[1].toLowerCase();const buf=await f.arrayBuffer();
+ if(ext==='docx'||/wordprocessingml/.test(f.type)){if(typeof DecompressionStream==='undefined')throw new Error('这台设备读不了 docx，请更新 iOS 或改用 txt');const x=new TextDecoder().decode(await wcUnzip(buf,'word/document.xml'));const body=(x.match(/<w:body[\s\S]*<\/w:body>/)||[x])[0];
+  return body.split(/<\/w:p>/).map(p=>{let o='';p.replace(/<w:t(?:\s[^>]*)?>([\s\S]*?)<\/w:t>|<w:tab\/>|<w:br[^>]*\/>/g,(m,t)=>{o+=t!=null?t:m.startsWith('<w:tab')?'\t':'\n';return ''});return wcEnt(o)}).join('\n').replace(/\n{3,}/g,'\n\n').trim()}
+ if(ext==='doc')throw new Error('不支持旧版 .doc，请另存为 .docx');
+ let t=wcDecode(buf);if(/^html?$/.test(ext))t=wcEnt(t.replace(/<(script|style)[\s\S]*?<\/\1>/gi,'').replace(/<br\s*\/?>/gi,'\n').replace(/<\/(p|div|h\d|li)>/gi,'\n').replace(/<[^>]+>/g,''));return t.replace(/\r\n?/g,'\n').trim()}
+function wcPngText(buf){const u=new Uint8Array(buf);if(u[0]!==0x89||u[1]!==0x50)return null;const dv=new DataView(buf);let p=8;const out={};const lat=a=>{let s='';for(const b of a)s+=String.fromCharCode(b);return s};
+ while(p+8<=u.length){const len=dv.getUint32(p);const ty=lat(u.subarray(p+4,p+8));const d=u.subarray(p+8,p+8+len);
+  if(ty==='tEXt'){const z=d.indexOf(0);out[lat(d.subarray(0,z))]=lat(d.subarray(z+1))}
+  else if(ty==='iTXt'){const z=d.indexOf(0);const k=lat(d.subarray(0,z));const comp=d[z+1];let q=z+3;q=d.indexOf(0,q)+1;q=d.indexOf(0,q)+1;if(!comp)out[k]=new TextDecoder().decode(d.subarray(q))}
+  if(ty==='IEND')break;p+=12+len}return out}
+function wcB64(s){s=String(s).trim();if(s.startsWith('{'))return JSON.parse(s);const bin=atob(s);const b=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)b[i]=bin.charCodeAt(i);return JSON.parse(new TextDecoder().decode(b))}
+const WC_ACC='image/png,.png,.json,.txt,.md,.markdown,.docx,.html,.htm,.csv,application/json,text/plain,text/markdown,text/html,application/vnd.openxmlformats-officedocument.wordprocessingml.document';
+const WC_TXT='.txt,.md,.markdown,.docx,.json,.html,.htm,.csv,text/plain,text/markdown,application/json,text/html,application/vnd.openxmlformats-officedocument.wordprocessingml.document';
+async function wcPickText(){const f=(await pickFile(WC_TXT))[0];if(!f)return null;try{let t=await wcFileText(f);try{const j=JSON.parse(t);const d=j.data||j;if(d&&(d.description||d.personality))t=[d.description,d.personality&&'性格：'+d.personality,d.scenario&&'场景：'+d.scenario].filter(Boolean).join('\n\n');else if(d&&d.text)t=d.text}catch(e){}return {name:(f.name||'').replace(/\.[^.]+$/,''),text:t}}catch(e){toast(e.message||'读取失败',2600);return null}}
+function wcAddImport(b,key){const ta=$('textarea[data-k="'+key+'"]',b);if(!ta)return;const x=document.createElement('button');x.type='button';x.className='obtn sm wcimp';x.textContent='从文件导入 · txt / docx / md / json';x.onclick=async()=>{const r=await wcPickText();if(r&&r.text){ta.value=r.text;toast('已填入 '+r.text.length+' 字')}};ta.parentNode.appendChild(x)}
+
+/* ---------- import a character ---------- */
+async function wcImport(after){const f=(await pickFile(WC_ACC))[0];if(!f)return;let d=null,av='',text='';
+ try{const isPng=f.type==='image/png'||/\.png$/i.test(f.name);
+  if(isPng){const t=wcPngText(await f.arrayBuffer());if(!t||!(t.ccv3||t.chara))throw new Error('这张 PNG 里没有角色卡数据');const j=wcB64(t.ccv3||t.chara);d=j.data&&typeof j.data==='object'?j.data:j;const sb=await shrinkImage(f,512);av='img_'+uid();await Blob$.put(av,sb)}
+  else{text=await wcFileText(f);if(/^[\[{]/.test(text)){try{const j=JSON.parse(text);const x=j.data&&typeof j.data==='object'?j.data:j;if(x&&x.name&&(j.spec||'description' in x||'first_mes' in x||'personality' in x))d=x}catch(e){}}}}
+ catch(e){toast(e.message&&e.message.length<40?e.message:'无法识别这个文件',2600);return}
+ let data;
+ if(d){const R=s=>String(s||'').trim();const world=d.character_book&&d.character_book.entries?(Array.isArray(d.character_book.entries)?d.character_book.entries:Object.values(d.character_book.entries)).filter(e=>e&&e.content&&e.enabled!==false).map(e=>((e.comment||(e.keys||[]).join('/'))?'['+(e.comment||(e.keys||[]).join('/'))+'] ':'')+e.content).join('\n'):'';
+  data={name:R(d.name).slice(0,30),persona:[R(d.description),d.personality&&'性格：'+R(d.personality),d.scenario&&'场景：'+R(d.scenario),d.mes_example&&'对话示例：\n'+R(d.mes_example),d.system_prompt&&'额外设定：'+R(d.system_prompt)].filter(Boolean).join('\n\n').slice(0,15000),greet:R(d.first_mes).slice(0,2000),alts:(d.alternate_greetings||[]).map(R).filter(Boolean).slice(0,10),world:world.slice(0,8000),sign:R(d.creator_notes).split('\n')[0].slice(0,40),av,src:'角色卡'}}
+ else{if(!text){toast('文件是空的');return}data={name:(f.name||'新角色').replace(/\.[^.]+$/,'').slice(0,30),persona:text.slice(0,15000),greet:'',alts:[],world:'',sign:'',av:'',src:'文件导入'}}
+ formSheet({title:'导入角色 · 预览',top:'<div class="sub" style="margin-bottom:10px">'+esc(data.src)+(data.alts.length?' · 备选开场白 '+data.alts.length+' 条':'')+(data.world?' · 世界书已并入补充设定':'')+'。确认前都可以改。</div>',
+  fields:[{k:'name',l:'名字',req:1},{k:'av',l:'头像',t:'photo'},{k:'persona',l:'人设',t:'textarea',rows:10},{k:'greet',l:'开场白（一行一条，可不填）',t:'textarea',rows:3},{k:'world',l:'补充设定 / 世界观（可不填）',t:'textarea',rows:4}],data,ok:'导入',
+  onSave:x=>{const c={id:'c'+uid(),name:x.name,mono:x.name.slice(0,1),av:x.av||'',persona:x.persona,greet:x.greet,alts:data.alts,world:x.world,sign:data.sign,src:data.src,minN:1,maxN:4,ctx:30,pin:0,extra:'',allowAv:true,allowNick:true,mems:[],avs:[]};if(d)c.card=d;WC.save(c);toast('已导入 '+c.name);after&&after(c)}})}
+function wcExport(c){const k=c.card||{};const data=Object.assign({},k,{name:c.name,description:c.persona||'',personality:k.personality&&c.card?k.personality:'',scenario:'',first_mes:(c.greet||'').split('\n')[0]||'',alternate_greetings:c.alts||[],creator_notes:c.sign||'',tags:k.tags||[],creator:'月見台',character_version:'1'});if(c.card){data.personality='';data.description=c.persona||''}
+ const blob=new Blob([JSON.stringify({spec:'chara_card_v2',spec_version:'2.0',data},null,2)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=(c.name||'character')+'.json';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},800);toast('已导出角色卡')}
+function wcNewRole(after){formSheet({title:'新建角色',top:'<div class="sub" style="margin-bottom:10px">名字必填，其他都可以以后在「档案」里补。人设可以整段粘贴，或从文件导入。</div>',
+ fields:[{k:'name',l:'名字',req:1,ph:'林屿'},{k:'av',l:'头像（可选）',t:'photo'},{k:'job',l:'身份（可选）',ph:'便利店夜班店员'},{k:'rel',l:'和我的关系（可选）',ph:'大学同学'},{k:'persona',l:'人设',t:'textarea',rows:9,ph:'性格、说话方式、口头禅、经历……'},{k:'greet',l:'开场白（可选，一行一条）',t:'textarea',rows:2,ph:'在吗'}],
+ onMount(b){wcAddImport(b,'persona')},onSave:x=>{const c={id:'c'+uid(),name:x.name,mono:x.name.slice(0,1),av:x.av||'',job:x.job,rel:x.rel,persona:x.persona,greet:x.greet,minN:1,maxN:4,ctx:30,pin:0,extra:'',allowAv:true,allowNick:true,mems:[],avs:[]};WC.save(c);after&&after(c)}})}
+
+/* ---------- 档案 ---------- */
+const wcRow=(act,l,val,extra)=>'<div class="li wxrow" data-act="'+act+'"'+(extra||'')+'><div class="m"><div class="t">'+l+'</div>'+(val?'<div class="s ell">'+esc(val)+'</div>':'')+'</div><span class="d">'+ico('right')+'</span></div>';
+const wcProfile={t:'档案',e:'PROFILE',render(v,P){const c=WC.c(P.id);if(!c){v.back();return}
+ const info=[c.gender,c.age&&c.age+'岁',c.bday&&'生日 '+c.bday,c.region].filter(Boolean).join(' · ');
+ v.html('<div class="wcphead">'+'<div data-act="av">'+wxAv(c,'xl')+'</div><div style="flex:1;min-width:0"><div class="wcpn">'+esc(dn(c))+'</div>'+(c.remark||c.nick?'<div class="sub">名字：'+esc(c.name)+(c.nick&&c.remark?' · 昵称：'+esc(c.nick):'')+'</div>':'')+(info?'<div class="sub" style="margin-top:3px">'+esc(info)+'</div>':'')+'<div class="sub" style="margin-top:3px">'+esc(c.job||c.note||'')+'</div></div></div>'+
+  (c.sign?'<div class="wcsign">'+esc(c.sign)+'</div>':'')+
+  '<div class="btnrow" style="margin:6px 0 16px"><button class="obtn" data-act="chat" style="flex:1">发消息</button><button class="obtn" data-act="av" style="flex:1">换头像</button></div>'+
+  '<div class="cap">基本资料</div>'+wcRow('basic','名字 · 备注 · 性别 · 年龄 · 生日',[c.name,c.remark&&'备注 '+c.remark,c.gender,c.age,c.bday].filter(Boolean).join(' · '))+wcRow('ident','身份 · 地区 · 签名 · 关系',[c.job||c.note,c.region,c.rel].filter(Boolean).join(' · ')||'未填写')+
+  '<div class="cap" style="margin-top:18px">人设</div>'+wcRow('persona','人设',(c.persona||'还没贴人设').slice(0,50))+wcRow('greet','开场白',(c.greet||'未填写').split('\n')[0]+((c.alts||[]).length?' · 备选 '+c.alts.length+' 条':''))+wcRow('world','补充设定 / 世界观',(c.world||'未填写').slice(0,40))+
+  wcRow('mems','TA 记得的事',(c.mems||[]).length?(c.mems.length+' 条 · '+c.mems[c.mems.length-1].t):'还没有')+
+  '<div class="cap" style="margin-top:18px">头像</div>'+wcRow('avs','TA 的头像库',(c.avs||[]).length?c.avs.length+' 张，TA 可以自己换':'放几张图，TA 可以自己挑来换')+
+  '<div class="fld rowf wcsw"><label>允许 TA 自己换头像</label><span class="tgl'+(c.allowAv?' on':'')+'" data-act="tg" data-k="allowAv"></span></div><div class="fld rowf wcsw"><label>允许 TA 改昵称和签名</label><span class="tgl'+(c.allowNick?' on':'')+'" data-act="tg" data-k="allowNick"></span></div>'+
+  '<div class="cap" style="margin-top:18px">其他</div>'+wcRow('export','导出角色卡（JSON）','')+(c.builtin?wcRow('reset','恢复默认人设',''):wcRow('remove','删除这个角色',''))+'<div style="height:30px"></div>');
+ v.cta(null);v.right('more',()=>push(wxSetPage,{id:c.id}));
  const sv=()=>{WC.save(c);v.refresh()};
- v.on('basic',()=>formSheet({title:'名字 · 头像',fields:[{k:'name',l:'名字',req:1},{k:'mono',l:'头像字（没有照片时显示）',ph:'一个字'},{k:'av',l:'头像照片（可选）',t:'photo'},{k:'note',l:'备注 / 签名',ph:'比如：住在隔壁的猫系男生'}],data:c,onSave:x=>{x.mono=(x.mono||x.name).slice(0,1);Object.assign(c,x);sv()}}));
- v.on('persona',()=>formSheet({title:'人设',top:'<div class="sub" style="margin-bottom:10px">把角色卡 / 人设整段粘贴进来就行，越具体越像真人：性格、说话习惯、口头禅、经历、和你的关系。可以用 {{user}} 代表你、{{char}} 代表 TA。</div>',fields:[{k:'persona',l:'',t:'textarea',rows:14,ph:'比如：\n叫林屿，23 岁，在便利店值夜班。\n嘴硬心软，打字很懒，常常只回一个字。\n和 {{user}} 是大学同学，暗恋 TA 但不承认。'}],data:c,onSave:x=>{c.persona=x.persona;sv()}}));
- v.on('greet',()=>formSheet({title:'开场白',top:'<div class="sub" style="margin-bottom:10px">聊天还是空的时候，TA 发来的第一句话。一行一条。</div>',fields:[{k:'greet',l:'',t:'textarea',rows:4,ph:'在吗\n刚下班，累死'}],data:c,onSave:x=>{c.greet=x.greet;sv()}}));
- v.on('prompt',()=>formSheet({title:'这个角色的提示词',top:'<div class="sub" style="margin-bottom:10px">留空就用通用的内置提示词（在 微信 → 右上角 → 内置提示词 里改）。可用 {{char}} {{user}} {{time}} {{gap}} {{min}} {{max}}。</div>',fields:[{k:'prompt',l:'',t:'textarea',rows:14,ph:'留空 = 用通用提示词'}],data:c,onSave:x=>{c.prompt=x.prompt;sv()}}));
+ v.on('chat',()=>{if(stack.length>1&&stack[stack.length-2].spec===wxRoom)v.back();else push(wxRoom,{id:c.id})});
+ v.on('av',()=>wcAvMenu(c,()=>v.refresh()));
+ v.on('tg',(el,d)=>{c[d.k]=!c[d.k];sv()});
+ v.on('basic',()=>formSheet({title:'基本资料',fields:[{k:'name',l:'名字',req:1},{k:'remark',l:'我给 TA 的备注（可选）'},{k:'nick',l:'TA 的微信昵称（可选）'},{k:'mono',l:'头像字（没有照片时显示）'},{k:'gender',l:'性别',t:'chips',o:['','男','女','其他'].map(x=>[x,x||'不填'])},{k:'age',l:'年龄'},{k:'bday',l:'生日',ph:'3月14日'}],data:c,onSave:x=>{x.mono=(x.mono||x.name).slice(0,1);Object.assign(c,x);sv()}}));
+ v.on('ident',()=>formSheet({title:'身份',fields:[{k:'job',l:'身份 / 职业',ph:'便利店夜班店员'},{k:'region',l:'地区'},{k:'sign',l:'微信签名'},{k:'rel',l:'和我的关系',ph:'青梅竹马 / 暗恋对象 / 室友'}],data:Object.assign({},c,{job:c.job||c.note||''}),onSave:x=>{Object.assign(c,x);sv()}}));
+ v.on('persona',()=>formSheet({title:'人设',top:'<div class="sub" style="margin-bottom:10px">整段粘贴角色卡/人设，或从文件导入。可以用 {{user}} 代表你、{{char}} 代表 TA。</div>',fields:[{k:'persona',l:'',t:'textarea',rows:15}],data:c,onMount(b){wcAddImport(b,'persona')},onSave:x=>{c.persona=x.persona;sv()}}));
+ v.on('greet',()=>formSheet({title:'开场白',top:'<div class="sub" style="margin-bottom:10px">聊天还空着的时候 TA 发来的话，一行一条。备选开场白用一行 --- 隔开，开新聊天时随机挑一组。</div>',fields:[{k:'g',l:'',t:'textarea',rows:8}],data:{g:[c.greet||''].concat(c.alts||[]).filter(Boolean).join('\n---\n')},onSave:x=>{const a=x.g.split(/\n-{3,}\n/).map(s=>s.trim()).filter(Boolean);c.greet=a[0]||'';c.alts=a.slice(1);sv()}}));
+ v.on('world',()=>formSheet({title:'补充设定 / 世界观',fields:[{k:'world',l:'',t:'textarea',rows:12,ph:'TA 生活的世界、身边的人、重要的事……'}],data:c,onMount(b){wcAddImport(b,'world')},onSave:x=>{c.world=x.world;sv()}}));
+ v.on('mems',()=>push(wcMemPage,{id:c.id}));v.on('avs',()=>push(wcAvsPage,{id:c.id}));
+ v.on('export',()=>wcExport(c));
+ v.on('reset',async()=>{if(await confirmBox('把 '+c.name+' 的人设恢复成默认？聊天记录不变。','恢复',false)){const b=CH[c.id];Object.assign(c,{persona:b.persona,extra:'',name:b.name,mono:b.mono,note:b.role||'',job:'',nick:'',remark:''});sv()}});
+ v.on('remove',async()=>{if(await confirmBox('删除 '+c.name+' 和全部聊天记录？','删除',true)){WC.del(c.id);history.go(-(stack.length-1>1&&stack[stack.length-2].spec===wxRoom?2:1))}})}};
+function wcAvMenu(c,after){menu('更换 '+dn(c)+' 的头像',[{l:'从相册选择',fn:async()=>{const id=await pickPhoto();if(id){c.avOrig=id;c.av=id;WC.save(c);toast('头像已更换');after&&after()}}}].concat((c.avs||[]).length?[{l:'从 TA 的头像库里挑',fn:()=>sheet({title:'头像库',ok:null,html:'<div class="wcavg">'+c.avs.map((x,i)=>'<button data-i="'+i+'">'+phImg(x.id)+'</button>').join('')+'</div>',onMount(b,close){hydrate(b);b.onclick=e=>{const x=e.target.closest('[data-i]');if(x){c.av=c.avs[+x.dataset.i].id;c.avOrig=c.av;WC.save(c);close();after&&after()}}}})}]:[]).concat(c.av?[{l:'恢复头像字',fn:()=>{c.av='';c.avOrig='';WC.save(c);after&&after()}}]:[]))}
+const wcMemPage={t:'TA 记得的事',e:'MEMORY',render(v,P){const c=WC.c(P.id);if(!c){v.back();return}const a=c.mems||[];
+ v.html('<div class="sub" style="margin-bottom:10px;line-height:1.8">每次「让TA回复」时都会带上。TA 自己也会用 [记住] 记下事情，这里可以改和删。</div>'+(a.length?a.slice().reverse().map(x=>'<div class="li" data-act="ed" data-id="'+x.id+'" style="padding:12px 0"><div class="m"><div class="t" style="font-weight:400;font-size:13.5px;line-height:1.7">'+esc(x.t)+'</div><div class="s">'+md(x.ts)+(x.by==='ta'?' · TA 记下的':'')+'</div></div></div>').join(''):'<div class="sub" style="text-align:center;padding:30px 0">还没有。</div>'));
+ const ed=x=>formSheet({title:x?'改一条':'加一条',fields:[{k:'t',l:'',t:'textarea',rows:3,req:1,ph:'TA 怕冷，冬天手总是冰的'}],data:x||{},onSave:y=>{if(x)x.t=y.t;else a.push({id:uid(),t:y.t,ts:Date.now()});c.mems=a;WC.save(c);v.refresh()},onDelete:x?()=>{c.mems=a.filter(z=>z.id!==x.id);WC.save(c);v.refresh()}:null});
+ v.on('ed',(el,d)=>ed(a.find(x=>x.id===d.id)));v.right('plus',()=>ed(null));v.cta(null)}};
+const wcAvsPage={t:'头像库',e:'AVATARS',render(v,P){const c=WC.c(P.id);if(!c){v.back();return}const a=c.avs||[];
+ v.html('<div class="sub" style="margin-bottom:12px;line-height:1.8">放几张 TA 可能会用的头像，写一句是什么图。打开「允许 TA 自己换头像」后，TA 聊着聊着可能会自己换。</div><div class="wcavg">'+a.map((x,i)=>'<button data-act="ed" data-i="'+i+'">'+phImg(x.id)+'<span>'+(i+1)+'. '+esc(x.cap||'照片')+'</span></button>').join('')+'<button data-act="add" class="wcavadd">'+ico('plus')+'<span>添加</span></button></div>');
+ v.on('add',async()=>{const id=await pickPhoto();if(!id)return;formSheet({title:'这张图是什么',fields:[{k:'cap',l:'',ph:'戴着耳机的侧脸自拍'}],onSave:x=>{a.push({id,cap:x.cap||'照片'});c.avs=a;WC.save(c);v.refresh()}})});
+ v.on('ed',(el,d)=>{const x=a[+d.i];menu(x.cap||'照片',[{l:'现在就设为 TA 的头像',fn:()=>{c.av=x.id;c.avOrig=x.id;WC.save(c);toast('已更换')}},{l:'改说明',fn:()=>formSheet({title:'改说明',fields:[{k:'cap',l:''}],data:x,onSave:y=>{x.cap=y.cap;WC.save(c);v.refresh()}})},{l:'移除',danger:true,fn:()=>{a.splice(+d.i,1);c.avs=a;WC.save(c);v.refresh()}}])});v.cta(null)}};
+
+/* ---------- 聊天设置 ---------- */
+const wxSetPage={t:'聊天信息',e:'SETTINGS',render(v,P){const c=WC.c(P.id);if(!c){v.back();return}const M=WC.me();const pp=c.mePid==='none'?'不告诉 TA':((M.personas||[]).find(p=>p.id===c.mePid)||{}).name||'默认人设';
+ v.html('<div class="li wxrow" data-act="prof" style="align-items:center">'+wxAv(c)+'<div class="m"><div class="t">'+esc(dn(c))+'</div><div class="s">查看档案</div></div><span class="d">'+ico('right')+'</span></div>'+
+  '<div class="cap" style="margin-top:16px">回复</div>'+wcRow('mep','TA 看到的我',pp)+wcRow('rhythm','一次回几条 · 记几条',(c.minN||1)+'–'+(c.maxN||4)+' 条 · 记住最近 '+(c.ctx||30)+' 条')+wcRow('extra','对这个角色的补充要求',c.extra?c.extra.slice(0,30):'可不填，内置提示词已经写好')+
+  '<div class="cap" style="margin-top:16px">其他</div>'+wcRow('pin',c.pin?'取消置顶':'置顶聊天','')+wcRow('clear','清空聊天记录','')+'<div style="height:30px"></div>');
+ v.cta(null);const sv=()=>{WC.save(c);v.refresh()};
+ v.on('prof',()=>push(wcProfile,{id:c.id}));
+ v.on('mep',()=>menu('TA 看到的我',[{l:'跟随默认人设',fn:()=>{delete c.mePid;sv()}}].concat((M.personas||[]).map(p=>({l:p.name+(p.id===M.pid?'（默认）':''),fn:()=>{c.mePid=p.id;sv()}}))).concat([{l:'不告诉 TA 我的人设',fn:()=>{c.mePid='none';sv()}},{l:'管理我的人设…',fn:()=>push(wcPersonas)}])));
+ v.on('extra',()=>formSheet({title:'补充要求',top:'<div class="sub" style="margin-bottom:10px">活人感和贴人设的提示词已经内置，这里只写你想额外加的，比如"多用颜文字""称呼我为小猫"。</div>',fields:[{k:'extra',l:'',t:'textarea',rows:6}],data:c,onSave:x=>{c.extra=x.extra;sv()}}));
  v.on('rhythm',()=>formSheet({title:'回复节奏',fields:[{k:'minN',l:'一次最少几条',t:'range',min:1,max:6,d:1},{k:'maxN',l:'一次最多几条',t:'range',min:1,max:10,d:4},{k:'ctx',l:'记住最近几条消息',t:'range',min:10,max:100,step:5,d:30}],data:c,onSave:x=>{if(x.maxN<x.minN)x.maxN=x.minN;Object.assign(c,x);sv()}}));
  v.on('pin',()=>{c.pin=c.pin?0:Date.now();sv()});
- v.on('clear',async()=>{if(await confirmBox('清空和 '+c.name+' 的全部聊天记录？','清空',true)){WC.setMs(c.id,[]);toast('已清空')}});
- v.on('reset',async()=>{if(await confirmBox('把 '+c.name+' 的人设和提示词恢复成默认？','恢复',false)){const b=CH[c.id];c.persona=b.persona;c.prompt='';c.name=b.name;c.mono=b.mono;c.note=b.role||'';sv()}});
- v.on('remove',async()=>{if(await confirmBox('删除 '+c.name+' 和全部聊天记录？','删除',true)){WC.del(c.id);history.go(-2)}})}};
+ v.on('clear',async()=>{if(await confirmBox('清空和 '+dn(c)+' 的全部聊天记录？','清空',true)){WC.setMs(c.id,[]);toast('已清空')}})}};
+
+/* ---------- 我：资料 · 人设 ---------- */
+const wcPersonas={t:'我的人设',e:'MY PERSONA',render(v){const M=WC.me();const a=M.personas;
+ v.html('<div class="sub" style="margin-bottom:10px;line-height:1.8">可以存好几套身份，在每个聊天的「TA 看到的我」里选。没单独选的聊天用默认那套。</div>'+(a.length?a.map(p=>'<div class="li" data-act="ed" data-id="'+p.id+'"><div class="m"><div class="t">'+esc(p.name)+(p.id===M.pid?' <span class="tag" style="margin-left:6px">默认</span>':'')+'</div><div class="s ell">'+esc(p.text)+'</div></div><span class="d">'+ico('right')+'</span></div>').join(''):'<div class="sub" style="text-align:center;padding:26px 0">还没有。点右上角 + 新建，或从文件导入。</div>'));
+ const ed=p=>formSheet({title:p?'编辑人设':'新建人设',fields:[{k:'name',l:'这套人设叫什么',req:1,ph:'大学生的我'},{k:'text',l:'人设 / 身份',t:'textarea',rows:10,req:1,ph:'大二学生，住校，怕冷，最近在准备期末。和 TA 是网上认识的。'},{k:'def',l:'设为默认',t:'toggle'}],data:p?Object.assign({},p,{def:p.id===M.pid}):{def:!a.length},onMount(b){wcAddImport(b,'text')},
+  onSave:x=>{if(p){p.name=x.name;p.text=x.text}else{p={id:'p'+uid(),name:x.name,text:x.text};a.push(p)}if(x.def||!M.pid)M.pid=p.id;WC.setMe(M);v.refresh()},onDelete:p?()=>{M.personas=a.filter(z=>z.id!==p.id);if(M.pid===p.id)M.pid=M.personas[0]?M.personas[0].id:'';WC.setMe(M);v.refresh()}:null});
+ v.on('ed',(el,d)=>ed(a.find(x=>x.id===d.id)));
+ v.right('plus',()=>menu('我的人设',[{l:'新建',fn:()=>ed(null)},{l:'从文件导入（txt / docx / md / json）',fn:async()=>{const r=await wcPickText();if(!r||!r.text)return;const p={id:'p'+uid(),name:r.name||'导入的人设',text:r.text.slice(0,8000)};a.push(p);if(!M.pid)M.pid=p.id;WC.setMe(M);v.refresh();toast('已导入「'+p.name+'」')}}]));v.cta(null)}};
+function wcMeEdit(after){const M=WC.me();formSheet({title:'我的资料',fields:[{k:'av',l:'我的头像',t:'photo'},{k:'name',l:'昵称',req:1},{k:'mono',l:'头像字（没有照片时显示）'},{k:'gender',l:'性别',t:'chips',o:['','男','女','其他'].map(x=>[x,x||'不填'])},{k:'age',l:'年龄'},{k:'bday',l:'生日'},{k:'job',l:'身份',ph:'学生 / 上班族 / ……'},{k:'sign',l:'微信签名'}],data:Object.assign({},M,{name:meName()==='朋友'?'':meName()}),
+ onSave:x=>{setSetting('name',x.name);delete x.name;x.mono=(x.mono||'').slice(0,1);Object.assign(M,x);WC.setMe(M);after&&after()}})}
+const wcPromptPage={t:'内置提示词',e:'PROMPT',render(v){const cfg=WC.cfg();
+ v.html('<div class="sub" style="line-height:1.9;margin-bottom:12px">活人感和贴人设的提示词已经写好、内置在小手机里，每次「让TA回复」都会自动带上，不用自己写。</div>'+
+  '<div class="fld rowf wcsw"><label>活人感（像真人发微信）</label><span class="tgl'+(cfg.live?' on':'')+'" data-act="tg" data-k="live"></span></div><div class="fld rowf wcsw"><label>贴人设（不 OOC、守关系分寸）</label><span class="tgl'+(cfg.persona?' on':'')+'" data-act="tg" data-k="persona"></span></div>'+
+  wcRow('see','查看内置的提示词','只读')+wcRow('extra','所有角色的补充要求',cfg.extra?cfg.extra.slice(0,30):'可不填')+'<div class="sub" style="margin-top:14px;line-height:1.8">每个角色还能在 聊天信息 → 补充要求 里单独加。</div>');
+ v.on('tg',(el,d)=>{const o={};o[d.k]=!cfg[d.k];WC.setCfg(o);v.refresh()});
+ v.on('see',()=>sheet({title:'内置提示词',ok:null,html:'<div class="wcpre">'+esc(WC_LIVE+'\n\n'+WC_PERSONA+'\n\n'+WC_FMT.replace('{{avfmt}}','（允许换头像时，这里会列出换头像、改昵称的格式）\n'))+'</div>'}));
+ v.on('extra',()=>formSheet({title:'补充要求',fields:[{k:'extra',l:'',t:'textarea',rows:6,ph:'比如：多用颜文字；不要叫我宝贝'}],data:cfg,onSave:x=>{WC.setCfg({extra:x.extra});v.refresh()}}));v.cta(null)}};
 
 /* ---------- 聊天室 ---------- */
 const wxRoom={t:'微信',e:'CHAT',render(v,P){const c=WC.c(P.id);if(!c){v.back();return}
- v.el.classList.add('wxv');v.title(c.name,P.busy?'对方正在输入…':(c.note||'').slice(0,16));
+ v.el.classList.add('wxv');v.title(dn(c),P.busy?'对方正在输入…':(c.sign||c.job||c.note||'').slice(0,16));
  let th=WC.ms(c.id);
- if(!th.length&&c.greet){c.greet.split('\n').map(s=>s.trim()).filter(Boolean).forEach((t,i)=>WC.add(c.id,{me:0,k:'text',t,ts:Date.now()+i}));th=WC.ms(c.id)}
+ if(!th.length&&(c.greet||(c.alts||[]).length)){const g=pk(Math.random,[c.greet].concat(c.alts||[]).filter(Boolean));String(g).split('\n').map(s=>s.trim()).filter(Boolean).forEach((t,i)=>WC.add(c.id,{me:0,k:'text',t,ts:Date.now()+i}));th=WC.ms(c.id)}
  if(!th.length&&c.builtin&&CH[c.id]){const r=dayR('chat'+c.id);WC.add(c.id,{me:0,k:'text',t:pk(r,CH[c.id].chat.hi),ts:Date.now()});th=WC.ms(c.id)}
  WC.markSeen(c.id);
  const lastMine=th.filter(m=>m.me&&m.k!=='sys').pop();
  let lastT=0;const html=th.map(m=>{let s='';if(m.ts-lastT>5*6e4){s='<div class="wxts">'+wxStamp(m.ts)+'</div>'}lastT=m.ts;return s+wxMsgHTML(m,c,m===lastMine)}).join('');
- v.html('<div class="wxlist">'+html+(P.busy?'<div class="wxm th"><div class="wxav sm"><span>'+esc(c.mono)+'</span></div><div class="wxb typing"><i></i><i></i><i></i></div></div>':'')+'</div>');
- v.right('more',()=>push(wxSetPage,{id:c.id}));v.cta(null);v.body.style.paddingBottom=P.plus?'300px':'130px';
+ v.html('<div class="wxlist">'+html+(P.busy?'<div class="wxm th">'+wxAv(c,'sm')+'<div class="wxb typing"><i></i><i></i><i></i></div></div>':'')+'</div>');
+ v.right('more',()=>push(wxSetPage,{id:c.id}));v.cta(null);
  const scroll=()=>requestAnimationFrame(()=>{v.body.scrollTop=v.body.scrollHeight});
  const re=()=>{if(document.body.contains(v.el)){v.refresh();scroll()}};
- const say=(m)=>{WC.add(c.id,Object.assign({me:1},m));Eco.once('chat-'+c.id,3,'和'+c.name+'聊天');Eco.log('msg','和'+c.name+'聊了几句');re()};
- /* char reply: manual only */
+ const say=(m)=>{if(P.quote){m.q=P.quote;P.quote=null;wcQuoteBar()}WC.add(c.id,Object.assign({me:1},m));Eco.once('chat-'+c.id,3,'和'+c.name+'聊天');Eco.log('msg','和'+c.name+'聊了几句');re()};
+ const sysAdd=(t,extra)=>WC.add(c.id,Object.assign({me:0,k:'sys',t},extra||{}));
  const doReply=async(regen)=>{if(P.busy)return;
   if(regen){const a=WC.ms(c.id);while(a.length&&!a[a.length-1].me)a.pop();WC.setMs(c.id,a)}
   let items=null;
   if(!hasAPI()){if(c.builtin&&CH[c.id]){toast('还没连接 API，这是模拟回复');items=wxCanned(c)}else{toast('请先在 设置 → API 中连接');return}}
-  P.busy=1;await new Promise(r=>setTimeout(r,500+Math.random()*700));
+  P.busy=1;re();await new Promise(r=>setTimeout(r,500+Math.random()*700));
   WC.setMs(c.id,WC.ms(c.id).map(m=>{if(m.me)m.read=1;return m}));re();
-  if(!items){const txt=await callModel(wxBuild(c),700);if(!txt){P.busy=0;re();return}items=wxParse(txt,c);if(!items.length){P.busy=0;re();toast('TA 好像没说话，再点一次试试');return}}
-  for(const it of items){if(!document.body.contains(v.el)){/* finish silently */}
-   const wait=Math.min(2600,450+(it.t?it.t.length:6)*70)+Math.random()*400;await new Promise(r=>setTimeout(r,wait));
-   if(it.k==='take'){const a=WC.ms(c.id);const x=a.slice().reverse().find(m=>m.me&&(m.k==='rp'||m.k==='tf')&&!m.st);if(x){x.st='got';WC.setMs(c.id,a);WC.add(c.id,{me:0,k:'sys',t:c.name+(x.k==='rp'?'领取了你的红包':'已收款 ¥'+x.amt)})}continue}
-   if(it.k==='giveback'){const a=WC.ms(c.id);const x=a.slice().reverse().find(m=>m.me&&m.k==='tf'&&!m.st);if(x){x.st='back';WC.setMs(c.id,a);WC.add(c.id,{me:0,k:'sys',t:c.name+'退还了你的转账'})}continue}
-   if(it.k==='pat'){WC.add(c.id,{me:0,k:'pat',t:c.name+' 拍了拍 '+meName()});re();continue}
+  if(!items){const txt=await callModel(wxBuild(c),900);if(!txt){P.busy=0;re();return}items=wxParse(txt,c);if(!items.length){P.busy=0;re();toast('TA 好像没说话，再点一次试试');return}}
+  for(const it of items){const quick=['take','giveback','mem','av','nick','sign'].includes(it.k);
+   if(!quick){const wait=Math.min(2600,450+(it.t?it.t.length:6)*70)+Math.random()*400;await new Promise(r=>setTimeout(r,wait))}
+   const cc=WC.c(c.id)||c;
+   if(it.k==='take'){const a=WC.ms(c.id);const x=a.slice().reverse().find(m=>m.me&&(m.k==='rp'||m.k==='tf')&&!m.st);if(x){x.st='got';WC.setMs(c.id,a);sysAdd(dn(cc)+(x.k==='rp'?'领取了你的红包':'已收款 ¥'+x.amt))}re();continue}
+   if(it.k==='giveback'){const a=WC.ms(c.id);const x=a.slice().reverse().find(m=>m.me&&m.k==='tf'&&!m.st);if(x){x.st='back';WC.setMs(c.id,a);sysAdd(dn(cc)+'退还了你的转账')}re();continue}
+   if(it.k==='mem'){if(it.t){cc.mems=(cc.mems||[]).concat({id:uid(),t:it.t.replace(/\{\{user\}\}/gi,meName()).replace(/\{\{char\}\}/gi,cc.name).slice(0,120),ts:Date.now(),by:'ta'}).slice(-60);WC.save(cc)}continue}
+   if(it.k==='nick'||it.k==='sign'){if(!cc.allowNick||!it.t)continue;const prev=cc[it.k]||'';cc[it.k]=it.t.slice(0,30);WC.save(cc);sysAdd(cc.name+(it.k==='nick'?' 把昵称改成了「'+cc.nick+'」':' 改了签名：'+cc.sign),{act:it.k,prev});re();continue}
+   if(it.k==='av'){if(!cc.allowAv)continue;const prev=cc.av||'';let nid=null;const t=it.t;
+    if(/还原|原来/.test(t)){nid=cc.avOrig||'';if(nid===prev)continue}
+    else if(/截取|USER|用户|对方/.test(t)){const M=WC.me();if(!M.av)continue;nid=await wcCropBlob(M.av,t.split(/[|｜]/)[1]||t)}
+    else{const n=parseInt(t,10);const L=cc.avs||[];if(!L.length)continue;const x=n>=1&&n<=L.length?L[n-1]:L.find(z=>z.cap&&t.indexOf(z.cap)>=0)||L[Math.floor(Math.random()*L.length)];nid=x.id}
+    if(nid==null)continue;cc.av=nid;WC.save(cc);sysAdd(dn(cc)+(/截取|USER|用户|对方/.test(t)?' 截了你的头像当自己的头像':' 更换了头像'),{act:'av',prev});re();continue}
+   if(it.k==='pat'){WC.add(c.id,{me:0,k:'pat',t:dn(cc)+' 拍了拍 '+meName()});re();continue}
    if(it.k==='recallx'){const m=WC.add(c.id,{me:0,k:'text',t:it.t});re();await new Promise(r=>setTimeout(r,1400));WC.upd(c.id,m.id,x=>{x.k='recall'});re();continue}
    WC.add(c.id,Object.assign({me:0},it));re()}
   P.busy=0;re()};
  /* composer */
  let comp=$('.composer',v.el);
+ const wcQuoteBar=()=>{const q=$('.wxq',comp);if(!q)return;if(P.quote){q.style.display='';q.innerHTML='<span class="ell">'+esc(P.quote.w+'：'+P.quote.t)+'</span><b data-qx>×</b>'}else q.style.display='none'};
  if(!comp){comp=document.createElement('div');comp.className='composer wxc';
-  comp.innerHTML='<div class="wxbar"><button class="wxpl" aria-label="更多">'+ico('plus')+'</button><textarea rows="1" placeholder="发消息"></textarea><button class="wxrp">让TA回复</button><button class="send" aria-label="发送">'+ico('send')+'</button></div>'+
-   '<div class="wxplus">'+[['voice','语音','◉'],['sticker','表情','☺'],['img','图片','▣'],['rp','红包','福'],['tf','转账','¥'],['pat','拍一拍','✋'],['regen','重新回复','↻'],['set','聊天设置','⋯']].map(x=>'<button data-p="'+x[0]+'"><b>'+x[2]+'</b><span>'+x[1]+'</span></button>').join('')+'<div class="wxsim">红包、转账都是模拟的，不涉及真钱。</div></div>';
+  comp.innerHTML='<div class="wxq" style="display:none"></div><div class="wxbar"><button class="wxpl" aria-label="更多">'+ico('plus')+'</button><textarea rows="1" placeholder="发消息"></textarea><button class="wxrp">让TA回复</button><button class="send" aria-label="发送">'+ico('send')+'</button></div>'+
+   '<div class="wxplus">'+[['voice','语音','◉'],['sticker','表情','☺'],['img','图片','▣'],['rp','红包','福'],['tf','转账','¥'],['pat','拍一拍','✋'],['regen','重新回复','↻'],['prof','TA 的档案','档']].map(x=>'<button data-p="'+x[0]+'"><b>'+x[2]+'</b><span>'+x[1]+'</span></button>').join('')+'<div class="wxsim">红包、转账都是模拟的，不涉及真钱。</div></div>';
   v.el.appendChild(comp);const ta=$('textarea',comp);
   const grow=()=>{ta.style.height='auto';ta.style.height=Math.min(110,ta.scrollHeight)+'px'};ta.addEventListener('input',grow);
   const send=()=>{const t=ta.value.trim();if(!t)return;ta.value='';grow();P._say({k:'text',t})};
   $('.send',comp).onclick=send;ta.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing&&!/iPhone|iPad|Android/.test(navigator.userAgent)){e.preventDefault();send()}});
   $('.wxrp',comp).onclick=()=>{if(ta.value.trim())send();P._reply(false)};
+  $('.wxq',comp).onclick=e=>{if(e.target.closest('[data-qx]')){P.quote=null;P._qb()}};
   $('.wxpl',comp).onclick=()=>{P.plus=!P.plus;comp.classList.toggle('open',!!P.plus);v.body.style.paddingBottom=P.plus?'300px':'130px';scroll()};
-  $('.wxplus',comp).onclick=e=>{const b=e.target.closest('[data-p]');if(!b)return;const k=b.dataset.p;
+  $('.wxplus',comp).onclick=e=>{const b=e.target.closest('[data-p]');if(!b)return;const k=b.dataset.p;const cc=WC.c(P.id);
    if(k==='voice')formSheet({title:'发语音',top:'<div class="sub" style="margin-bottom:8px">打出想说的话，会变成一条语音消息。</div>',fields:[{k:'t',l:'',t:'textarea',rows:3,req:1,ph:'喂，听得到吗'}],onSave:x=>P._say({k:'voice',t:x.t})});
    else if(k==='sticker')wxStickerSheet(t=>P._say({k:'sticker',t}));
    else if(k==='img')formSheet({title:'发图片',fields:[{k:'av',l:'照片（可选）',t:'photo'},{k:'t',l:'这张图是什么（TA 看到的是这句描述）',ph:'窗外下雪了',req:1}],onSave:x=>P._say({k:'img',t:x.t,pic:x.av||''})});
    else if(k==='rp')formSheet({title:'发红包 · 模拟',fields:[{k:'amt',l:'金额',t:'number',d:'8.88',req:1},{k:'t',l:'祝福语',ph:'恭喜发财，大吉大利'}],onSave:x=>P._say({k:'rp',amt:(+x.amt||0).toFixed(2),t:x.t||'恭喜发财，大吉大利'})});
    else if(k==='tf')formSheet({title:'转账 · 模拟',fields:[{k:'amt',l:'金额',t:'number',d:'52',req:1},{k:'t',l:'备注（可选）',ph:'请你喝奶茶'}],onSave:x=>P._say({k:'tf',amt:(+x.amt||0).toFixed(2),t:x.t||''})});
-   else if(k==='pat')P._say({k:'pat',t:'我拍了拍 '+c.name});
+   else if(k==='pat')P._say({k:'pat',t:'我拍了拍 '+dn(cc)});
    else if(k==='regen')P._reply(true);
-   else if(k==='set')push(wxSetPage,{id:c.id})};
+   else if(k==='prof')push(wcProfile,{id:P.id})};
  }
- P._say=say;P._reply=doReply;
- comp.classList.toggle('open',!!P.plus);
+ P._say=say;P._reply=doReply;P._qb=wcQuoteBar;wcQuoteBar();
+ comp.classList.toggle('open',!!P.plus);v.body.style.paddingBottom=P.plus?'300px':'130px';
  /* message actions */
- v.on('rp',(el,d)=>{const m=th.find(x=>x.id===d.id);if(!m)return;if(m.me){toast(m.st==='got'?c.name+'已经领取了':'等 '+c.name+' 来领');return}if(m.st==='got'){toast('已经领过啦');return}
-  sheet({title:'',ok:null,html:'<div class="wxopen"><div class="wxav lg" style="margin:0 auto">'+(c.av?phImg(c.av):'<span>'+esc(c.mono)+'</span>')+'</div><div style="margin-top:10px">'+esc(c.name)+' 发出的红包</div><div class="sub" style="margin-top:6px">'+esc(m.t)+'</div><button class="wxopenb" data-o>開</button></div>',onMount(b,close){$('[data-o]',b).onclick=()=>{WC.upd(c.id,m.id,x=>{x.st='got'});WC.add(c.id,{me:1,k:'sys',t:'你领取了'+c.name+'的红包 ¥'+m.amt});close();toast('领到 ¥'+m.amt+'（模拟）');re()}}})});
- v.on('tf',async(el,d)=>{const m=th.find(x=>x.id===d.id);if(!m)return;if(m.me){toast(m.st==='got'?c.name+'已收款':m.st==='back'?'已退还':'等 '+c.name+' 收款');return}if(m.st){toast('已处理');return}
-  menu(c.name+' 转账 ¥'+m.amt,[{l:'收款',fn:()=>{WC.upd(c.id,m.id,x=>{x.st='got'});WC.add(c.id,{me:1,k:'sys',t:'你已收款 ¥'+m.amt});re()}},{l:'退还',fn:()=>{WC.upd(c.id,m.id,x=>{x.st='back'});WC.add(c.id,{me:1,k:'sys',t:'你退还了'+c.name+'的转账'});re()}}])});
+ v.on('rp',(el,d)=>{const m=th.find(x=>x.id===d.id);if(!m)return;if(m.me){toast(m.st==='got'?dn(c)+'已经领取了':'等 '+dn(c)+' 来领');return}if(m.st==='got'){toast('已经领过啦');return}
+  sheet({title:'',ok:null,html:'<div class="wxopen">'+wxAv(c,'lg')+'<div style="margin-top:10px">'+esc(dn(c))+' 发出的红包</div><div class="sub" style="margin-top:6px">'+esc(m.t)+'</div><button class="wxopenb" data-o>開</button></div>',onMount(b,close){hydrate(b);$('[data-o]',b).onclick=()=>{WC.upd(c.id,m.id,x=>{x.st='got'});WC.add(c.id,{me:1,k:'sys',t:'你领取了'+dn(c)+'的红包 ¥'+m.amt});close();toast('领到 ¥'+m.amt+'（模拟）');re()}}})});
+ v.on('tf',(el,d)=>{const m=th.find(x=>x.id===d.id);if(!m)return;if(m.me){toast(m.st==='got'?dn(c)+'已收款':m.st==='back'?'已退还':'等 '+dn(c)+' 收款');return}if(m.st){toast('已处理');return}
+  menu(dn(c)+' 转账 ¥'+m.amt,[{l:'收款',fn:()=>{WC.upd(c.id,m.id,x=>{x.st='got'});WC.add(c.id,{me:1,k:'sys',t:'你已收款 ¥'+m.amt});re()}},{l:'退还',fn:()=>{WC.upd(c.id,m.id,x=>{x.st='back'});WC.add(c.id,{me:1,k:'sys',t:'你退还了'+dn(c)+'的转账'});re()}}])});
  v.on('vo',(el,d)=>{const m=th.find(x=>x.id===d.id);if(!m)return;el.classList.toggle('show');if(!m.me&&typeof Speak!=='undefined'&&VOICE_P[c.id])Speak.say(m.t,c.id)});
- v.on('pav',()=>say({k:'pat',t:'我拍了拍 '+c.name}));
- /* long press menu */
-  const openMenu=(el)=>{const id=el.dataset.mid;const m=WC.ms(c.id).find(x=>x.id===id);if(!m)return;const items=[];
+ v.on('sysact',(el,d)=>{const m=th.find(x=>x.id===d.id);if(!m||!m.act)return;const lab={av:'把 TA 的头像换回去',nick:'把昵称改回去',sign:'把签名改回去'}[m.act];
+  menu(m.t,[{l:lab,fn:()=>{const cc=WC.c(c.id);if(m.act==='av')cc.av=m.prev||'';else cc[m.act]=m.prev||'';WC.save(cc);WC.upd(c.id,m.id,x=>{x.t+='（已撤销）';delete x.act});re()}},{l:'保留',fn:()=>{}}])});
+ let tapT=0;v.on('pav',()=>{const n=Date.now();if(n-tapT<350){tapT=0;clearTimeout(P._pt);say({k:'pat',t:'我拍了拍 '+dn(c)});return}tapT=n;clearTimeout(P._pt);P._pt=setTimeout(()=>push(wcProfile,{id:c.id}),360)});
+ v.on('meav',()=>wcMeEdit(re));
+ /* long press */
+ const openMenu=(el)=>{const id=el.dataset.mid;const m=WC.ms(c.id).find(x=>x.id===id);if(!m)return;const items=[];
   if(m.k==='text'||m.k==='voice')items.push({l:'复制',fn:()=>{try{navigator.clipboard.writeText(m.t);toast('已复制')}catch(e){toast('复制失败')}}});
+  if(m.k!=='recall')items.push({l:'引用',fn:()=>{P.quote={w:m.me?meName():dn(c),t:wxPreview(m,c)};P._qb();const t=$('textarea',comp);t&&t.focus()}});
   if(m.k==='text')items.push({l:'编辑',fn:()=>formSheet({title:'编辑消息',fields:[{k:'t',l:'',t:'textarea',rows:4,req:1}],data:m,onSave:x=>{WC.upd(c.id,m.id,y=>{y.t=x.t});re()}})});
+  if(!m.me&&m.k==='text')items.push({l:'让 TA 记住这句',fn:()=>{const cc=WC.c(c.id);cc.mems=(cc.mems||[]).concat({id:uid(),t:m.t,ts:Date.now()});WC.save(cc);toast('已加入 TA 记得的事')}});
   if(m.me&&m.k!=='sys'&&m.k!=='recall')items.push({l:'撤回',fn:()=>{WC.upd(c.id,m.id,y=>{y.k='recall'});re()}});
   if(!m.me)items.push({l:'重新回复',fn:()=>doReply(true)});
   items.push({l:'删除',danger:true,fn:()=>{WC.setMs(c.id,WC.ms(c.id).filter(x=>x.id!==m.id));re()}});
   menu('消息',items)};
  P._menu=openMenu;
  if(!P.lpb){P.lpb=1;let lp=null;const body=v.body;
- body.addEventListener('touchstart',e=>{const el=e.target.closest('[data-mid]');if(!el)return;lp=setTimeout(()=>{lp=null;P._menu(el)},480)},{passive:true});
- ['touchend','touchmove','touchcancel'].forEach(n=>body.addEventListener(n,()=>{if(lp){clearTimeout(lp);lp=null}},{passive:true}));
- body.addEventListener('contextmenu',e=>{const el=e.target.closest('[data-mid]');if(el){e.preventDefault();P._menu(el)}})}
+  body.addEventListener('touchstart',e=>{const el=e.target.closest('[data-mid]');if(!el)return;lp=setTimeout(()=>{lp=null;P._menu(el)},480)},{passive:true});
+  ['touchend','touchmove','touchcancel'].forEach(n=>body.addEventListener(n,()=>{if(lp){clearTimeout(lp);lp=null}},{passive:true}));
+  body.addEventListener('contextmenu',e=>{const el=e.target.closest('[data-mid]');if(el){e.preventDefault();P._menu(el)}})}
  if(!P.scrolled){P.scrolled=1;scroll()}}};
 function wxMsgHTML(m,c,isLastMine){const side=m.me?'me':'th';const mid=' data-mid="'+m.id+'"';
- if(m.k==='sys')return '<div class="wxsys">'+esc(m.t)+'</div>';
+ if(m.k==='sys')return '<div class="wxsys"'+(m.act?' data-act="sysact" data-id="'+m.id+'" style="text-decoration:underline dotted;text-underline-offset:3px"':'')+'>'+esc(m.t)+'</div>';
  if(m.k==='pat')return '<div class="wxsys">'+esc(m.t)+'</div>';
- if(m.k==='recall')return '<div class="wxsys"'+mid+'>'+(m.me?'你':esc(c.name))+'撤回了一条消息</div>';
- const av=m.me?'':'<div data-act="pav">'+wxAv(c,'sm')+'</div>';let b='';
+ if(m.k==='recall')return '<div class="wxsys"'+mid+'>'+(m.me?'你':esc(dn(c)))+'撤回了一条消息</div>';
+ const av=m.me?'<div data-act="meav">'+meAv('sm')+'</div>':'<div data-act="pav">'+wxAv(c,'sm')+'</div>';let b='';
  switch(m.k){
   case 'voice':{const s=Math.max(2,Math.min(59,Math.round(m.t.length/3.5)));b='<div class="wxb wxvo"'+mid+' data-act="vo" data-id="'+m.id+'" style="min-width:'+Math.min(190,70+s*4)+'px"><div class="wxvr">'+(m.me?s+'″ <i class="wxw"></i>':'<i class="wxw"></i> '+s+'″')+'</div><div class="wxvt">'+esc(m.t)+'</div></div>';break}
   case 'sticker':b='<div class="wxstk"'+mid+'><div class="wxstki">'+wxStickerGlyph(m.t)+'</div><div class="wxstkt">'+esc(m.t)+'</div></div>';break;
@@ -1472,24 +1607,33 @@ function wxMsgHTML(m,c,isLastMine){const side=m.me?'me':'th';const mid=' data-mi
   case 'rp':b='<div class="wxrpk'+(m.st?' done':'')+'"'+mid+' data-act="rp" data-id="'+m.id+'"><div class="wxrpt"><b>福</b><div><div>'+esc(m.t||'恭喜发财，大吉大利')+'</div>'+(m.st?'<div class="wxrps">已被领取</div>':'')+'</div></div><div class="wxrpf">微信红包 · 模拟</div></div>';break;
   case 'tf':b='<div class="wxrpk wxtf'+(m.st?' done':'')+'"'+mid+' data-act="tf" data-id="'+m.id+'"><div class="wxrpt"><b>¥</b><div><div>¥'+esc(m.amt)+'</div><div class="wxrps">'+(m.st==='got'?'已收款':m.st==='back'?'已退还':esc(m.t||'转账'))+'</div></div></div><div class="wxrpf">微信转账 · 模拟</div></div>';break;
   default:b='<div class="wxb"'+mid+'>'+esc(m.t)+'</div>'}
- return '<div class="wxm '+side+'">'+av+'<div class="wxcol">'+b+(m.me&&isLastMine&&m.read?'<div class="wxread">已读</div>':'')+'</div></div>'}
+ const q=m.q&&m.q.t?'<div class="wxqm">'+esc(m.q.w+'：'+m.q.t)+'</div>':'';
+ return '<div class="wxm '+side+'">'+(m.me?'':av)+'<div class="wxcol">'+b+q+(m.me&&isLastMine&&m.read?'<div class="wxread">已读</div>':'')+'</div>'+(m.me?av:'')+'</div>'}
 const WX_STK=[['猫猫探头','(=ↀωↀ=)'],['点头','(・ω・)ノ'],['委屈','(；´д｀)'],['抱抱','(っ´▽`)っ'],['震惊','Σ(ﾟдﾟ)'],['生气','(╬￣皿￣)'],['偷笑','(￣▽￣)'],['晚安','(｡-ω-)zzZ'],['比心','(｡♥‿♥｡)'],['摸摸头','(´・ω・)ﾉ'],['无语','(¬_¬)'],['哭哭','(ಥ_ಥ)']];
 function wxStickerGlyph(t){const f=WX_STK.find(x=>t&&t.indexOf(x[0])>=0);if(f)return esc(f[1]);const r=rng(t||'x');return esc(pk(r,WX_STK)[1])}
 function wxStickerSheet(cb){sheet({title:'表情',ok:null,html:'<div class="wxstkg">'+WX_STK.map((x,i)=>'<button data-i="'+i+'"><b>'+esc(x[1])+'</b><span>'+x[0]+'</span></button>').join('')+'</div><div class="fld" style="margin-top:12px"><label>或者描述一个表情包</label><input type="text" data-own placeholder="一只狗狗疯狂摇尾巴"></div><button class="obtn" data-ok style="width:100%;margin-top:6px">发送</button>',
  onMount(b,close){b.onclick=e=>{const x=e.target.closest('[data-i]');if(x){close();cb(WX_STK[+x.dataset.i][0])}};$('[data-ok]',b).onclick=()=>{const t=$('[data-own]',b).value.trim();if(!t)return toast('写一下表情包的样子');close();cb(t)}}})}
 
-/* ---------- 微信首页 ---------- */
-app('msg',{t:'微信',e:'WECHAT',icon:'msg',render(v){const cs=WC.cs().slice().sort((a,b)=>{if(!!b.pin!==!!a.pin)return b.pin?1:-1;const la=(WC.ms(a.id).slice(-1)[0]||{ts:0}).ts,lb=(WC.ms(b.id).slice(-1)[0]||{ts:0}).ts;return lb-la});
- v.html(cs.map(c=>{const l=WC.ms(c.id).filter(m=>!(m.k==='sys'&&false)).slice(-1)[0];const n=WC.unread(c.id);
-  return '<div class="li wxli'+(c.pin?' pin':'')+'" data-act="open" data-id="'+c.id+'"><div class="wxavw">'+wxAv(c)+(n?'<em class="wxbadge">'+(n>99?'99+':n)+'</em>':'')+'</div><div class="m"><div class="t">'+esc(c.name)+'</div><div class="s ell">'+esc(wxPreview(l,c))+'</div></div><span class="d">'+(l?wxTime(l.ts):'')+'</span></div>'}).join('')+
-  '<div class="sub" style="text-align:center;margin-top:18px;line-height:1.9">TA 不会自己回，想听 TA 说话就点「让TA回复」。<br>右上角可以添加角色、贴人设、改提示词。</div>');
- v.on('open',(el,d)=>push(wxRoom,{id:d.id}));v.cta(null);
- v.right('plus',()=>menu('微信',[
-  {l:'添加角色（贴人设）',fn:()=>formSheet({title:'添加角色',top:'<div class="sub" style="margin-bottom:10px">名字必填，人设整段粘贴就好。</div>',fields:[{k:'name',l:'名字',req:1,ph:'林屿'},{k:'note',l:'备注 / 签名（可选）',ph:'便利店夜班店员'},{k:'av',l:'头像（可选）',t:'photo'},{k:'persona',l:'人设',t:'textarea',rows:10,ph:'性格、说话方式、口头禅、经历、和你的关系……'},{k:'greet',l:'开场白（可选，一行一条）',t:'textarea',rows:2,ph:'在吗'}],
-    onSave:x=>{const c={id:'c'+uid(),name:x.name,mono:x.name.slice(0,1),note:x.note,av:x.av||'',persona:x.persona,greet:x.greet,minN:1,maxN:4,ctx:30,pin:0,prompt:''};WC.save(c);v.refresh();setTimeout(()=>push(wxRoom,{id:c.id}),250)}})},
-  {l:'我的人设',fn:()=>formSheet({title:'我的人设',top:'<div class="sub" style="margin-bottom:10px">告诉角色你是谁。名字在 设置 里改（现在叫「'+esc(meName())+'」）。</div>',fields:[{k:'persona',l:'',t:'textarea',rows:8,ph:'比如：大二学生，住校，怕冷，最近在准备期末考试。'}],data:WC.me(),onSave:x=>{DB.set('wx_me',{persona:x.persona});toast('已保存')}})},
-  {l:'内置提示词（活人感）',fn:()=>formSheet({title:'内置提示词',top:'<div class="sub" style="margin-bottom:10px">所有角色通用。可用 {{char}} {{user}} {{time}} {{gap}} {{min}} {{max}}。消息格式说明会自动附在后面。</div>',fields:[{k:'p',l:'',t:'textarea',rows:16}],data:{p:WC.prompt()},onSave:x=>{DB.set('wx_prompt',x.p&&x.p!==WX_PROMPT_DEFAULT?x.p:null);toast('已保存')},onMount(b){const r=document.createElement('button');r.className='obtn sm';r.style.marginTop='8px';r.textContent='恢复默认';r.onclick=()=>{$('[data-k="p"]',b).value=WX_PROMPT_DEFAULT};$('.fld',b).appendChild(r)}})}
- ]))}});
+/* ---------- 微信首页：微信 / 通讯录 / 我 ---------- */
+app('msg',{t:'微信',e:'WECHAT',icon:'msg',render(v,P){P.tab=P.tab||'chats';const cs=WC.cs();
+ const tabs='<div class="seg wctabs">'+[['chats','微信'],['ct','通讯录'],['me','我']].map(x=>'<span class="tag'+(P.tab===x[0]?' on':'')+'" data-act="tab" data-t="'+x[0]+'">'+x[1]+'</span>').join('')+'</div>';
+ let h='';
+ if(P.tab==='chats'){const L=cs.slice().sort((a,b)=>{if(!!b.pin!==!!a.pin)return b.pin?1:-1;const la=(WC.ms(a.id).slice(-1)[0]||{ts:0}).ts,lb=(WC.ms(b.id).slice(-1)[0]||{ts:0}).ts;return lb-la});
+  h=L.map(c=>{const l=WC.ms(c.id).slice(-1)[0];const n=WC.unread(c.id);return '<div class="li wxli'+(c.pin?' pin':'')+'" data-act="open" data-id="'+c.id+'"><div class="wxavw">'+wxAv(c)+(n?'<em class="wxbadge">'+(n>99?'99+':n)+'</em>':'')+'</div><div class="m"><div class="t">'+esc(dn(c))+'</div><div class="s ell">'+esc(wxPreview(l,c))+'</div></div><span class="d">'+(l?wxTime(l.ts):'')+'</span></div>'}).join('')+
+  '<div class="sub" style="text-align:center;margin-top:18px;line-height:1.9">TA 不会自己回，想听 TA 说话就点「让TA回复」。</div>'}
+ else if(P.tab==='ct'){const L=cs.slice().sort((a,b)=>dn(a).localeCompare(dn(b),'zh'));
+  h='<div class="li wxli" data-act="new"><div class="wxav wcicon">'+ico('plus')+'</div><div class="m"><div class="t">新建角色</div><div class="s">填名字、贴人设</div></div></div><div class="li wxli" data-act="imp"><div class="wxav wcicon">'+ico('edit')+'</div><div class="m"><div class="t">导入角色</div><div class="s">角色卡 PNG / JSON · txt / docx / md</div></div></div>'+
+  '<div class="cap" style="margin:16px 0 4px">档案 · '+L.length+'</div>'+L.map(c=>'<div class="li wxli" data-act="prof" data-id="'+c.id+'">'+wxAv(c)+'<div class="m"><div class="t">'+esc(dn(c))+'</div><div class="s ell">'+esc(c.sign||c.job||c.note||(c.persona||'').slice(0,30))+'</div></div><span class="d">'+ico('right')+'</span></div>').join('')}
+ else{const M=WC.me();const pp=(M.personas||[]).find(p=>p.id===M.pid);
+  h='<div class="li wxli" data-act="meedit" style="align-items:center;padding:18px 0">'+meAv('lg')+'<div class="m"><div class="t" style="font-size:18px">'+esc(meName())+'</div><div class="s">'+esc([M.gender,M.age&&M.age+'岁',M.job].filter(Boolean).join(' · ')||'点这里改头像、昵称和身份')+'</div>'+(M.sign?'<div class="s ell">'+esc(M.sign)+'</div>':'')+'</div><span class="d">'+ico('right')+'</span></div>'+
+  wcRow('meedit','我的资料','头像 · 昵称 · 性别 · 年龄 · 身份 · 签名')+wcRow('pers','我的人设',(M.personas||[]).length?(M.personas.length+' 套 · 默认「'+(pp?pp.name:'无')+'」'):'还没有，可以新建或从文件导入')+wcRow('prompt','内置提示词','活人感 · 贴人设 已内置')+wcRow('api','模型 API',hasAPI()?'已连接':'未连接，去 设置 → API')}
+ v.html(tabs+h);
+ v.on('tab',(el,d)=>{P.tab=d.t;v.refresh()});
+ v.on('open',(el,d)=>push(wxRoom,{id:d.id}));v.on('prof',(el,d)=>push(wcProfile,{id:d.id}));
+ v.on('new',()=>wcNewRole(c=>{v.refresh();setTimeout(()=>push(wxRoom,{id:c.id}),250)}));v.on('imp',()=>wcImport(c=>{v.refresh();setTimeout(()=>push(wcProfile,{id:c.id}),250)}));
+ v.on('meedit',()=>wcMeEdit(()=>v.refresh()));v.on('pers',()=>push(wcPersonas));v.on('prompt',()=>push(wcPromptPage));v.on('api',()=>APPS.settings?push('settings'):toast('在 设置 → API 里连接'));
+ v.cta(null);
+ v.right('plus',()=>menu('微信',[{l:'新建角色',fn:()=>v.acts.new()},{l:'导入角色（角色卡 / 文件）',fn:()=>v.acts.imp()},{l:'我的资料',fn:()=>v.acts.meedit()},{l:'我的人设',fn:()=>push(wcPersonas)},{l:'内置提示词',fn:()=>push(wcPromptPage)}]))}});
 
 /* ================= desktop ================= */
 const PERIOD=h=>h<5?'安静的深夜':h<8?'微亮的清晨':h<11?'慢慢的上午':h<13?'明亮的正午':h<17?'安静的午后':h<19?'温柔的傍晚':'暖暖的夜晚';
