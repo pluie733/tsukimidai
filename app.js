@@ -1,5 +1,5 @@
 (function(){'use strict';
-const VER='1.4.0';
+const VER='1.4.1';
 /* ================= utils ================= */
 const $=(s,r)=>(r||document).querySelector(s), $$=(s,r)=>Array.from((r||document).querySelectorAll(s));
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -119,7 +119,8 @@ let toastT;
 function toast(m,ms){let t=$('.toast');if(!t){t=document.createElement('div');t.className='toast';document.body.appendChild(t)}t.textContent=m;requestAnimationFrame(()=>t.classList.add('in'));clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('in'),ms||2200)}
 /* ================= full height (iOS web app) ================= */
 (function(){const st=()=>navigator.standalone===true||(window.matchMedia&&matchMedia('(display-mode: standalone)').matches);
- function fit(){const de=document.documentElement;if(!st()){de.style.removeProperty('--apph');return}
+ const ios=/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+ function fit(){const de=document.documentElement;if(!ios||!st()){de.style.removeProperty('--apph');return}
   const land=window.innerWidth>window.innerHeight;const sh=land?Math.min(screen.width,screen.height):Math.max(screen.width,screen.height);
   de.style.setProperty('--apph',Math.max(window.innerHeight,sh)+'px')}
  fit();window.addEventListener('resize',fit);window.addEventListener('orientationchange',()=>setTimeout(fit,300));window.addEventListener('pageshow',fit);
@@ -1805,7 +1806,7 @@ const Home={
    '<div class="a grid8" style="left:26px;right:26px;top:364px">'+['garden','lost','snack','stars','plants','reading','sky','calc'].map(apHTML).join('')+'</div>'+
    '<div class="a wtap" data-coin style="left:26px;right:26px;top:600px;text-align:center;font-family:var(--num);font-style:italic;font-size:14px;letter-spacing:3px;color:#999">— collection · '+Eco.col().length+' things —</div>'+foot('明天见。',3);
   const pg=$$('.dpage .dc');const RB=document.body.classList.contains('rb');pg[0].innerHTML=RB?rbP1(now,T,w,city):p1;pg[1].innerHTML=RB?rbP2(now,w,city):p2_;pg[2].innerHTML=p3;const dps=$$('.dpage');if(dps[2])dps[2].style.display=RB?'none':'';this.fit()},
- fit(){const box=$('#dpages');const W=box.clientWidth,H=box.clientHeight-(parseFloat(getComputedStyle(box).paddingTop)||0);const s=Math.min(1.12,W/390,(H-4)/664);$$('.dc').forEach(d=>{d.style.transform='scale('+s+')';d.style.top=Math.max(0,(H-664*s)*.5)+'px'})},
+ fit(){const box=$('#dpages');const W=box.clientWidth,H=box.clientHeight-(parseFloat(getComputedStyle(box).paddingTop)||0);const s=Math.min(1.12,W/390,(H-4)/664);$$('.dc').forEach(d=>{d.style.transform='scale('+s+')';d.style.top=Math.max(0,(H-664*s)*.2)+'px'})},
  tick(){const now=new Date();$$('.hm').forEach(e=>{const t=hm(now);if(e.textContent!==t)e.textContent=t});if(now.getSeconds()===0&&!stack.length){PP.tick();VM.tick();this.render()}},
  init(){const home=$('#home');
   home.addEventListener('click',e=>{if(e.target.closest('[data-coin]'))return;const o=e.target.closest('[data-open]');if(o){push(o.dataset.open);return}
