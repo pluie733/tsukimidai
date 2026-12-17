@@ -1,5 +1,5 @@
 (function(){'use strict';
-const VER='1.3.1';
+const VER='1.4.0';
 /* ================= utils ================= */
 const $=(s,r)=>(r||document).querySelector(s), $$=(s,r)=>Array.from((r||document).querySelectorAll(s));
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -1661,15 +1661,15 @@ const MON3=['Jan.','Feb.','Mar.','Apr.','May','Jun.','Jul.','Aug.','Sep.','Oct.'
 function rbDday(now){const y=now.getFullYear();const L=[[12,25,'圣诞'],[1,1,'元旦'],[2,14,'情人节'],[3,14,'白色情人节'],[5,20,'520'],[10,31,'万圣夜'],[12,31,'跨年']];const t0=new Date(y,now.getMonth(),now.getDate());let best=null;
  L.forEach(x=>{let d=new Date(y,x[0]-1,x[1]);if(d<t0)d=new Date(y+1,x[0]-1,x[1]);const n=Math.round((d-t0)/864e5);if(!best||n<best.n)best={n,name:x[2]}});return best}
 function rbP1(now,T,w,city){const dd=rbDday(now);const dash=Math.max(0,Math.min(8,8-Math.ceil(dd.n/2)));
- const ap=(id,dark)=>{const a=APPS[id];if(!a)return '';const b=typeof badge==='function'?0:0;return '<button class="rbap" data-open="'+id+'"><div class="rbic'+(dark?' dk':'')+'">'+ico(a.icon)+'</div><span>'+a.t+'</span></button>'};
+ const ap=(id,dark)=>{const a=APPS[id];if(!a)return '';return '<button class="rbap" data-open="'+id+'"><div class="rbic'+(dark?' dk':'')+'">'+(a.ri?RI(a.ri,24):ico(a.icon))+'</div><span>'+a.t+'</span></button>'};
  return '<div class="a rbtop" style="left:26px;right:26px;top:22px"><span><i>'+ENW[now.getDay()]+'</i> ♡ <b>'+KRW[now.getDay()]+'</b></span><span class="wtap" data-w="wx">'+(w?esc(w.desc)+' '+w.temp+'°':'')+'</span></div>'+
   '<div class="a rbpol wtap" data-w="cal" style="left:24px;top:56px"><i class="rbtape" style="left:38px;top:-10px;transform:rotate(-4deg)"></i><div class="rbging"><div class="rbdate"><em>'+MON3[now.getMonth()]+'</em><b>'+now.getDate()+'</b></div></div><div class="rbsoft">have a soft day ᵔᵕᵔ</div></div>'+
   '<div class="a rbclock wtap" data-w="wx" style="left:206px;top:58px"><span class="rbbow">'+RI('bow',26)+'</span><i>now</i><b class="hm">'+hm(now)+'</b></div>'+
   '<div class="a rbdd" style="left:206px;top:160px"><div class="rbddh"><span>D-'+dd.n+'</span><span>✦</span></div><div class="rbddt">'+(dd.n?'离'+dd.name+'还有 '+dd.n+' 天':'今天是'+dd.name+'！')+'</div><div class="rbbar">'+[0,1,2,3,4,5,6,7].map(i=>'<i class="'+(i<dash?'on':'')+'"></i>').join('')+'</div></div>'+
-  '<div class="a rbgrid" style="left:26px;right:26px;top:262px">'+[['msg',1],['penpal'],['film'],['records'],['cal'],['diary',1],['books'],['kissa']].map(x=>ap(x[0],x[1])).join('')+'</div>'+
+  '<div class="a rbgrid" style="left:26px;right:26px;top:262px">'+[['msg',1],['krbooth'],['krmart'],['krluck'],['krbubble'],['krdiary',1],['krpost'],['krpc']].map(x=>ap(x[0],x[1])).join('')+'</div>'+
   '<div class="a rblist" style="left:26px;right:26px;top:462px"><i class="rbtape" style="right:34px;top:-9px;transform:rotate(3deg)"></i><div class="rblh"><span>today’s list ✎</span><em>no.'+now.getDate()+'</em></div>'+
   T.list.map(k=>{const x=TASKS.find(z=>z[2]===k);if(!x)return '';const d=T.done.includes(k);return '<div class="rbli wtap'+(d?' done':'')+'" data-open="'+x[0]+'"><i></i><span>'+x[1]+'</span><em>'+(d?'✓':'◎10')+'</em></div>'}).join('')+'</div>'+
-  '<div class="a pdots" style="left:0;right:0;top:640px;justify-content:center"><i class="on"></i><i></i><i></i></div>'}
+  '<div class="a pdots" style="left:0;right:0;top:640px;justify-content:center"><i class="on"></i><i></i></div>'}
 
 /* ---------- 朋友圈 ---------- */
 const RB_PAT=['rbcheck','rbdots','rbstripe','rbging'];
@@ -1804,7 +1804,7 @@ const Home={
    '<div class="a caprow" style="left:26px;right:26px;top:342px"><span class="cap">11 / LIBRARY</span><span class="cap">有点特别的</span></div>'+
    '<div class="a grid8" style="left:26px;right:26px;top:364px">'+['garden','lost','snack','stars','plants','reading','sky','calc'].map(apHTML).join('')+'</div>'+
    '<div class="a wtap" data-coin style="left:26px;right:26px;top:600px;text-align:center;font-family:var(--num);font-style:italic;font-size:14px;letter-spacing:3px;color:#999">— collection · '+Eco.col().length+' things —</div>'+foot('明天见。',3);
-  const pg=$$('.dpage .dc');pg[0].innerHTML=document.body.classList.contains('rb')?rbP1(now,T,w,city):p1;pg[1].innerHTML=p2_;pg[2].innerHTML=p3;this.fit()},
+  const pg=$$('.dpage .dc');const RB=document.body.classList.contains('rb');pg[0].innerHTML=RB?rbP1(now,T,w,city):p1;pg[1].innerHTML=RB?rbP2(now,w,city):p2_;pg[2].innerHTML=p3;const dps=$$('.dpage');if(dps[2])dps[2].style.display=RB?'none':'';this.fit()},
  fit(){const box=$('#dpages');const W=box.clientWidth,H=box.clientHeight-(parseFloat(getComputedStyle(box).paddingTop)||0);const s=Math.min(1.12,W/390,(H-4)/664);$$('.dc').forEach(d=>{d.style.transform='scale('+s+')';d.style.top=Math.max(0,(H-664*s)*.5)+'px'})},
  tick(){const now=new Date();$$('.hm').forEach(e=>{const t=hm(now);if(e.textContent!==t)e.textContent=t});if(now.getSeconds()===0&&!stack.length){PP.tick();VM.tick();this.render()}},
  init(){const home=$('#home');
@@ -1824,6 +1824,351 @@ const Home={
   document.addEventListener('visibilitychange',()=>{if(!document.hidden){PP.tick();VM.tick();Weather.fetch().then(()=>{});if(!stack.length)this.render();else{const t=stack[stack.length-1];t.spec.onResume&&t.spec.onResume(t)}}})}
 };
 
+
+/* ================= 蝴蝶结 · 韩系小应用（只在蝴蝶结主题桌面出现） ================= */
+Object.assign(RIP,{
+ store:'<path d="M4 9l1.5-5h13L20 9"/><path d="M4 9v11h16V9"/><path d="M4 9a2.7 2.7 0 005.3 0 2.7 2.7 0 005.4 0 2.7 2.7 0 005.3 0"/><path d="M10 20v-5h4v5"/>',
+ karaoke:'<circle cx="15" cy="7" r="4"/><path d="M12.2 9.8L4 18l2 2 8.2-8.2"/>',
+ sticker:'<path d="M5 4h14v9l-7 7H5z"/><path d="M12 20v-5a2 2 0 012-2h5"/>',
+ letter:'<rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 7l9 6 9-6"/>',
+ walk:'<circle cx="13" cy="4.5" r="1.8"/><path d="M10 21l2-6 3 3v3M8 12l3-4 3 1 2 3M11 8l-1 5"/>',
+ sparkle:'<path d="M12 3l1.8 6.2L20 11l-6.2 1.8L12 19l-1.8-6.2L4 11l6.2-1.8z"/>',
+ card:'<rect x="6" y="3" width="12" height="18" rx="2"/><path d="M9 17h6"/><circle cx="12" cy="10" r="3"/>',
+ steam:'<path d="M8 4c-1.5 2 1.5 3 0 5M12 4c-1.5 2 1.5 3 0 5M16 4c-1.5 2 1.5 3 0 5"/><path d="M4 13h16v3a4 4 0 01-4 4H8a4 4 0 01-4-4z"/>',
+ bubble:'<circle cx="9" cy="10" r="5.5"/><circle cx="17" cy="15" r="3.5"/><circle cx="18" cy="6" r="1.5"/>',
+ bowl:'<path d="M3 11h18a9 9 0 01-18 0z"/><path d="M8 4l2 7M14 3l-1 8"/>',
+ film:'<rect x="5" y="2" width="14" height="20" rx="1.5"/><path d="M5 7h14M5 12h14M5 17h14"/>',
+ minus:'<path d="M5 12h14"/>',
+ undo:'<path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 010 12h-3"/>',
+ send:'<path d="M4 12l16-8-6 16-3-7z"/>'
+});
+COL_KIND.mart='便利店';
+const KR={get(k,d){try{const v=localStorage.getItem('tk_kr_'+k);return v==null?(typeof d==='function'?d():d):JSON.parse(v)}catch(e){return typeof d==='function'?d():d}},
+ set(k,v){try{localStorage.setItem('tk_kr_'+k,JSON.stringify(v));return true}catch(e){toast('存储空间已满，请在 设置 → 备份 导出后清理');return false}}};
+const krCs=()=>{try{return WC.cs()}catch(e){return []}};
+const krMono=c=>c?(c.mono||String(dn(c)||c.name||'?').slice(0,1)):'?';
+const krMe=()=>{try{const m=WC.me();return m.mono||meName().slice(0,1)}catch(e){return meName().slice(0,1)}};
+const krWith=S=>{const cs=krCs();return cs.find(c=>c.id===S.with)||cs[0]||null};
+const krR=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
+const krPick=a=>a[Math.floor(Math.random()*a.length)];
+const krMD=ts=>{const d=new Date(ts);return (d.getMonth()+1)+'.'+p2(d.getDate())};
+function krShell(v,o){v.el.classList.add('rbhome','krv');v.title('','');v.right(null);v.cta(null);
+ v.html('<button class="rbback" data-act="back" aria-label="返回">'+ico('back')+'<span>桌面</span></button><div class="rbh"><div style="min-width:0"><div class="rbkr">'+o.kr+' · <b>'+o.cn+'</b> ✦</div><div class="rben">'+o.en+'</div></div><div class="rbhb">'+(o.btns||'')+'</div></div>'+o.body+(o.foot?'<div class="kfoot">'+o.foot+'</div>':''));
+ const bb=$('.rbback',v.el);if(bb)bb.onclick=e=>{e.stopPropagation();history.back()}}
+const krCb=(act,icon,dk,attr)=>'<button class="rbcb'+(dk?' dk':'')+'"'+(act?' data-act="'+act+'"':'')+(attr||'')+'>'+RI(icon,18)+'</button>';
+const krChip=(act,l,on,attr)=>'<button class="kchip'+(on?' on':'')+'" data-act="'+act+'"'+(attr||'')+'>'+l+'</button>';
+function krWithChips(S,act){const cs=krCs();if(!cs.length)return '<span class="kmut" style="font-size:12px;line-height:28px">通讯录还是空的 · 去微信里加个角色</span>';const w=krWith(S);
+ return cs.slice(0,8).map(c=>krChip(act,esc(String(dn(c)).slice(0,5)),w&&w.id===c.id,' data-id="'+esc(c.id)+'"')).join('')}
+const krNoCs='<div class="kempty">通讯录还是空的。<br>去 微信 → 通讯录 里新建或导入一个角色，再回来。<br><button class="kchip on" data-act="gowx" style="margin-top:10px">去微信</button></div>';
+let krBusy=false;
+async function krAsk(c,scene,ask,max,noMe){if(!hasAPI()){toast('请先在 设置 → API 中连接');return null}if(!c){toast('通讯录还是空的，先去微信里加个角色');return null}if(krBusy){toast('还在等上一句…');return null}
+ krBusy=true;toast(dn(c)+' 正在想…',1600);
+ try{const sys='你是'+c.name+'。\n'+wcRoleBlock(c)+(noMe?'':'\n\n'+wcMeBlock(c))+'\n\n【现在的场景】'+scene+'\n\n像真人一样说话：口语、自然、贴合你的人设和你们的关系；不要书面语，不要旁白，不要括号里的动作描写。';
+  const t=await callModel([{role:'system',content:sys},{role:'user',content:'（'+ask+'）'}],max||200);return t?String(t).trim():null}
+ finally{krBusy=false}}
+const krLine=(t,n)=>{const l=String(t||'').split('\n').map(s=>s.trim()).filter(Boolean)[0]||'';return l.replace(/^[^：:]{1,8}[：:]\s*/,'').replace(/^["“「『]+|["”」』]+$/g,'').slice(0,n||80)};
+function krBind(v){v.on('gowx',()=>push('msg'))}
+
+/* ---------- 桌面第二页 ---------- */
+const KR_APPS=[['krbooth','四格照相','인생네컷','film'],['krmart','便利店','편의점','store'],['krnore','练歌房','노래방','karaoke'],['krpocha','路边摊','포장마차','bowl'],
+ ['krdeco','手帐贴纸','다꾸','sticker'],['krdiary','交换日记','교환일기','note'],['krwalk','汉江散步','한강','walk'],['krluck','今日运势','오늘의 운세','sparkle'],
+ ['krpc','小卡收藏','포토카드','card'],['krpost','告白信箱','우체통','letter'],['krjjim','汗蒸房','찜질방','steam'],['krbubble','泡泡','버블','bubble']];
+const KR_MOOD=['今天也慢慢来','慢一点也没关系','去便利店买点甜的','今天适合散步','热乎乎地过一天','早点睡，梦会很软'];
+function rbP2(now,w,city){let wx;if(w)wx=esc(city?city.name:'今日')+' · '+w.temp+'°C · '+esc(w.desc);else{const A=skyAuto(today());wx='模拟 · '+A.temp+'°C · '+esc(A.desc)}
+ const mood=KR_MOOD[hash(today())%KR_MOOD.length];
+ return '<div class="a krp2t" style="left:24px;right:24px;top:20px"><span><i>page two</i> ♡ 두 번째 페이지</span><em>seoul mood</em></div>'+
+  '<div class="a krp2c wtap" data-w="cal" style="left:22px;right:22px;top:54px"><div class="kck krp2d"><div><i>today</i><b>'+now.getDate()+'</b></div></div><div class="krp2m"><div class="kkr">오늘의 기분</div><b>'+mood+'</b><span>'+wx+'</span><em>'+RI('bow',26)+'</em></div></div>'+
+  '<div class="a krp2g" style="left:12px;right:12px;top:196px">'+KR_APPS.map((x,i)=>'<button data-open="'+x[0]+'"><div class="rbic'+([0,5,9].includes(i)?' dk':'')+'">'+RI(x[3],24)+'</div><span>'+x[1]+'</span><em>'+x[2]+'</em></button>').join('')+'</div>'+
+  '<div class="a pdots" style="left:0;right:0;top:640px;justify-content:center"><i></i><i class="on"></i></div>'}
+
+/* ---------- 1 四格照相 ---------- */
+const KR_FR=[['kgi','格纹'],['kck','棋盘'],['kdt','波点'],['kst','条纹']];
+const KR_POSE=['比心','托腮','歪头','一起看镜头','比耶','捂脸笑','背对背','戳脸','举小熊','眨眼'];
+const krStrip=(fr,a,b,poses,sm)=>'<div class="kstrip'+(sm?' sm':'')+'">'+[0,1,2,3].map(k=>'<div class="'+fr+'"><span>'+esc(k%2?b:a)+'</span>'+(poses&&!sm?'<em>'+esc(poses[k])+'</em>':'')+'</div>').join('')+'<i>life four cuts</i></div>';
+app('krbooth',{t:'四格照相',e:'인생네컷',icon:'film',ri:'film',render(v,P){const S=KR.get('booth',{frame:'kgi',with:'',album:[]});const c=krWith(S);const me=krMe();
+ const last=P.shot?S.album.find(x=>x.id===P.shot):null;
+ const strip=last?krStrip(last.frame,last.a,last.b,last.poses):krStrip(S.frame,c?krMono(c):me,me);
+ krShell(v,{kr:'인생네컷',cn:'四格照相',en:'Photo Booth',btns:krCb('album','photo'),
+  body:'<div class="kbooth"><div class="kbl"><i class="ktape"></i>'+strip+'</div><div class="kbr"><div class="kkr">choose frame</div><div class="kfr">'+KR_FR.map(f=>'<button class="'+(S.frame===f[0]?'on':'')+'" data-act="frame" data-f="'+f[0]+'"><div class="'+f[0]+'"></div>'+f[1]+'</button>').join('')+'</div>'+
+   '<div class="kkr" style="margin-top:16px">with</div><div class="kchips" style="margin-top:6px">'+krWithChips(S,'with')+'</div></div></div>'+
+   '<div class="kcard krow" style="margin-top:18px;padding:14px 16px"><span class="kit kbig" id="kcd">'+(last?RI('bow',28):'3')+'</span><div style="flex:1;min-width:0"><div style="font-size:13.5px">'+(last?'拍好了 · 和 '+esc(last.who):'倒数拍照 · 每格可以换一个姿势')+'</div><div class="kmut" style="font-size:11px;margin-top:3px">'+(last?esc(last.poses.join(' / ')):'比心 / 托腮 / 歪头 / 一起看镜头')+'</div></div></div>'+
+   '<div class="kbtns"><button class="kbtn" data-act="shoot">'+RI('cam',18)+'开拍 · ◎8</button><button class="kbtn ol" style="flex:0 0 120px" data-act="album">相册 '+S.album.length+'</button></div>',
+  foot:'照片由页面绘制 · 不会上传'});
+ krBind(v);const save=()=>KR.set('booth',S);
+ v.on('frame',(el,d)=>{S.frame=d.f;P.shot=null;save();v.refresh()});
+ v.on('with',(el,d)=>{S.with=d.id;P.shot=null;save();v.refresh()});
+ v.on('shoot',()=>{if(P.busy)return;if(!Eco.spend(8,'四格照相'))return;P.busy=1;let n=3;const cd=$('#kcd',v.body);
+  const t=setInterval(()=>{n--;if(cd)cd.textContent=n>0?n:'✦';if(n<=0){clearInterval(t);const cc=krWith(S);const ps=pkN(Math.random,KR_POSE,4);
+   const rec={id:uid(),ts:Date.now(),frame:S.frame,a:cc?krMono(cc):me,b:me,who:cc?dn(cc):'自己',poses:ps};const S2=KR.get('booth',S);S2.album=[rec].concat(S2.album||[]).slice(0,60);KR.set('booth',S2);
+   P.busy=0;P.shot=rec.id;Eco.log('krbooth','和'+rec.who+'拍了一张四格照片');toast('拍好了 · 放进相册');v.refresh()}},500)});
+ v.on('album',()=>{const A=KR.get('booth',S).album||[];sheet({title:'相册 · '+A.length+' 张',ok:null,cancel:'关闭',html:A.length?'<div class="kalb">'+A.map(x=>'<div>'+krStrip(x.frame,x.a,x.b,null,1)+'<div class="ell" style="margin-top:6px">'+krMD(x.ts)+' · '+esc(x.who)+'</div><button class="kchip" data-del="'+x.id+'" style="margin-top:4px;height:24px">删除</button></div>').join('')+'</div>':'<div class="kempty">相册还是空的。<br>点「开拍」拍第一张。</div>',
+  onMount(b,close){b.onclick=e=>{const x=e.target.closest('[data-del]');if(!x)return;const S2=KR.get('booth',S);S2.album=(S2.album||[]).filter(z=>z.id!==x.dataset.del);KR.set('booth',S2);if(P.shot===x.dataset.del)P.shot=null;close();v.refresh();toast('删掉了')}}})})}});
+
+/* ---------- 2 便利店 ---------- */
+const KR_MART=[['bm','香蕉牛奶','바나나우유',6,'饮料','kdt'],['sm','草莓牛奶','딸기우유',6,'饮料','kgi'],['hc','热巧克力','핫초코',7,'饮料','kst'],['cf','罐装咖啡','캔커피',5,'饮料','kck'],
+ ['gb','三角饭团','삼각김밥',5,'零食','kgi'],['tb','年糕杯','컵떡볶이',9,'零食','kst'],['jl','草莓软糖','젤리',4,'零食','kck'],['rm','杯面','컵라면',6,'零食','kdt'],['hb','蜂蜜薯片','허니버터칩',7,'零食','kgi'],
+ ['hp','发卡','머리핀',12,'小东西','kdt'],['st','贴纸','스티커',3,'小东西','kck'],['hw','暖宝宝','핫팩',4,'小东西','kst']];
+const krMartSale=()=>pkN(dayR('krmart'),KR_MART,3).map(x=>x[0]);
+const krMartP=(x,sale)=>sale.includes(x[0])?Math.max(1,x[3]-2):x[3];
+app('krmart',{t:'便利店',e:'편의점',icon:'tag',ri:'store',render(v,P){const S=KR.get('mart',{bag:{}});const sale=krMartSale();const cat=P.cat||'全部';const cs=krCs();
+ const clerk=cs.length?dn(cs[hash(today())%cs.length]):'小狗店长';
+ const L=KR_MART.filter(x=>cat==='全部'||(cat==='今日特价'?sale.includes(x[0]):x[4]===cat));
+ const bagL=Object.keys(S.bag).map(k=>[KR_MART.find(x=>x[0]===k),S.bag[k]]).filter(x=>x[0]&&x[1]>0);const n=bagL.reduce((s,x)=>s+x[1],0);const tot=bagL.reduce((s,x)=>s+krMartP(x[0],sale)*x[1],0);
+ krShell(v,{kr:'편의점',cn:'便利店',en:'Mart 24',btns:krCb('','wallet',1,' data-coin'),
+  body:'<div class="kcard dk" style="padding:14px 18px;display:flex;justify-content:space-between;align-items:center"><div><div style="font-size:11px;opacity:.6">零花钱 · 模拟</div><div class="kit" style="font-size:28px;margin-top:2px;font-style:normal">◎ <span class="coinN">'+fmtN(Eco.coins())+'</span></div></div><div style="text-align:right;font-size:11px;opacity:.7;line-height:1.6">营业中 24h<br>店员 · '+esc(String(clerk).slice(0,6))+'</div></div>'+
+   '<div class="kchips sc" style="margin:12px 0 10px">'+['全部','饮料','零食','小东西','今日特价'].map(x=>krChip('cat',x,x===cat,' data-c="'+x+'"')).join('')+'</div>'+
+   '<div class="kmart">'+L.map(x=>{const q=S.bag[x[0]]||0;const sl=sale.includes(x[0]);return '<button class="kcard kmi" data-act="add" data-k="'+x[0]+'"><div class="'+x[5]+' kmip"><span>'+x[2]+'</span></div><div class="kmin"><span class="ell">'+x[1]+'</span><b>'+(sl?'<s>◎'+x[3]+'</s> ':'')+'◎'+krMartP(x,sale)+'</b></div>'+(q?'<i class="kq">×'+q+'</i>':'')+(sl?'<i class="ksale">特价</i>':'')+'</button>'}).join('')+'</div>'+
+   (n?'<div class="kbag"><span class="ell">购物袋：'+bagL.map(x=>x[0][1]+'×'+x[1]).join('、')+'</span><button class="kchip" data-act="clr">清空</button></div>':'')+
+   '<div class="kbtns"><button class="kbtn" data-act="pay">'+RI('box',18)+(n?'购物袋 '+n+' 件 · ◎'+tot+' · 结账':'购物袋还是空的')+'</button></div>',
+  foot:'买到的东西会放进 我 → 收藏 · 商品为模拟'});
+ krBind(v);const save=()=>KR.set('mart',S);
+ v.on('cat',(el,d)=>{P.cat=d.c;v.refresh()});
+ v.on('add',(el,d)=>{S.bag[d.k]=(S.bag[d.k]||0)+1;save();const x=KR_MART.find(z=>z[0]===d.k);toast('放进购物袋 · '+x[1]);v.refresh()});
+ v.on('clr',()=>{S.bag={};save();v.refresh()});
+ v.on('pay',()=>{if(!n)return toast('购物袋还是空的，点商品放进去');if(!Eco.spend(tot,'便利店'))return;bagL.forEach(x=>Eco.collect('mart',x[0][1]+(x[1]>1?' ×'+x[1]:''),'在便利店买的 · '+x[0][2]));
+  Eco.log('krmart','在便利店买了'+bagL.map(x=>x[0][1]).join('、'));S.bag={};save();setTimeout(()=>toast('结账好了 · 放进 我 → 收藏'),200);v.refresh()})}});
+
+/* ---------- 3 练歌房 ---------- */
+const KR_SONGS=[['밤편지','IU','夜信'],['Love wins all','IU',''],['Hype Boy','NewJeans',''],['Ditto','NewJeans',''],['Spring Day','BTS','春日'],['Celebrity','IU',''],
+ ['Super Shy','NewJeans',''],['너의 의미','IU','你的意义'],['Antifragile','LE SSERAFIM',''],['LOVE DIVE','IVE',''],['좋은 날','IU','好日子'],['Next Level','aespa','']];
+const krSongT=i=>KR_SONGS[i][0]+(KR_SONGS[i][2]?' · '+KR_SONGS[i][2]:'');
+const krHMS=s=>{s=Math.max(0,Math.floor(s));return p2(Math.floor(s/3600))+':'+p2(Math.floor(s%3600/60))+':'+p2(s%60)};
+app('krnore',{t:'练歌房',e:'노래방',icon:'records',ri:'karaoke',render(v,P){const S=KR.get('nore',{q:[1,2,4,5],cur:0,sc:{},end:0});if(!S.end){S.end=Date.now()+36e5;KR.set('nore',S)}
+ const c=krWith({});const left=()=>(S.end-Date.now())/1000;const cur=S.cur;const pool=KR_SONGS.map((x,i)=>i).filter(i=>i!==cur&&!S.q.includes(i));
+ krShell(v,{kr:'노래방',cn:'练歌房',en:'Noraebang',btns:krCb('more','plus'),
+  body:'<div class="kcard dk" style="padding:18px;overflow:hidden"><div style="display:flex;justify-content:space-between"><span class="kit" style="font-size:13px;opacity:.7">room no.07</span><span style="font-size:11px;opacity:.7">剩余 <b class="knrt" style="font-weight:400">'+(left()>0?krHMS(left()):'时间到')+'</b></span></div>'+
+   (cur!=null?'<div class="ell" style="font-size:21px;margin-top:10px;font-weight:500">'+esc(krSongT(cur))+'</div><div class="ell" style="font-size:12px;opacity:.6;margin-top:3px">'+esc(KR_SONGS[cur][1])+' · 你点的歌'+(c?' · 和 '+esc(dn(c))+' 一起唱':'')+'</div>':'<div style="font-size:18px;margin-top:10px">现在没有在唱的歌</div><div style="font-size:12px;opacity:.6;margin-top:3px">去下面的歌本里预约一首</div>')+
+   '<div class="kbars'+(cur!=null?' on':'')+'">'+[30,60,45,80,55,90,40,70,35,65,85,50,30,60,75,45,25,55,80,40,60,35].map((h,i)=>'<i style="height:'+h+'%;animation-delay:-'+(i*.13).toFixed(2)+'s"></i>').join('')+'</div>'+
+   '<div style="display:flex;justify-content:space-between;margin-top:12px;font-size:11px;opacity:.7"><span>模拟播放 · 无音频</span><span>'+(cur!=null&&S.sc[cur]?'上次打分 '+S.sc[cur]:'还没打分')+'</span></div></div>'+
+   '<div class="khd"><b>预约歌单</b><span class="ksc">reserved · '+S.q.length+'</span></div>'+
+   (S.q.length?S.q.map((i,k)=>'<div class="ksong'+(k?' kdash':'')+'" data-act="qm" data-i="'+i+'"><span class="kit">'+p2(k+1)+'</span><div><div class="ell">'+esc(KR_SONGS[i][0])+'</div><em>'+esc(KR_SONGS[i][1])+'</em></div><b class="kit">'+(S.sc[i]?'♡ '+S.sc[i]:'—')+'</b>'+RI('chev',14)+'</div>').join(''):'<div class="kempty" style="padding:14px">预约歌单空了</div>')+
+   '<div class="kbtns"><button class="kbtn ol" data-act="next">'+RI('karaoke',18)+'切歌</button><button class="kbtn" data-act="score">'+RI('mic',18)+'打分</button></div>'+
+   '<div class="khd" style="margin-top:22px"><b>歌本</b><span class="ksc">song book · '+pool.length+'</span></div>'+
+   pool.map((i,k)=>'<div class="ksong'+(k?' kdash':'')+'"><span class="kit">♪</span><div><div class="ell">'+esc(KR_SONGS[i][0])+'</div><em>'+esc(KR_SONGS[i][1])+'</em></div><button class="kchip" data-act="add" data-i="'+i+'">预约</button></div>').join(''),
+  foot:'只放歌名 · 不播放原曲音频'});
+ krBind(v);const save=()=>KR.set('nore',S);
+ v.every(()=>{const e=$('.knrt',v.body);if(e){const l=left();e.textContent=l>0?krHMS(l):'时间到'}},1000);
+ v.on('more',()=>menu('练歌房',[{l:'加时 30 分钟 · ◎5',fn:()=>{if(!Eco.spend(5,'练歌房加时'))return;S.end=Math.max(Date.now(),S.end)+18e5;save();v.refresh()}},{l:'清空预约',fn:()=>{S.q=[];save();v.refresh()}}]));
+ v.on('add',(el,d)=>{S.q.push(+d.i);save();toast('预约好了 · '+KR_SONGS[+d.i][0]);v.refresh()});
+ v.on('qm',(el,d)=>{const i=+d.i;menu(KR_SONGS[i][0],[{l:'现在就唱这首',fn:()=>{S.q=S.q.filter(x=>x!==i);if(S.cur!=null)S.q.unshift(S.cur);S.cur=i;save();v.refresh()}},{l:'移到最前',fn:()=>{S.q=[i].concat(S.q.filter(x=>x!==i));save();v.refresh()}},{l:'移出预约',danger:true,fn:()=>{S.q=S.q.filter(x=>x!==i);save();v.refresh()}}])});
+ v.on('next',()=>{if(left()<=0)return toast('时间到了 · 右上角可以加时');if(!S.q.length)return toast('预约歌单空了，去歌本里点一首');S.cur=S.q.shift();save();toast('切歌 · '+KR_SONGS[S.cur][0]);v.refresh()});
+ v.on('score',()=>{if(S.cur==null)return toast('现在没有在唱的歌');const s=krR(60,100);S.sc[S.cur]=s;save();Eco.log('krnore','在练歌房唱了'+KR_SONGS[S.cur][0]+' · '+s+'分');toast('打分 · '+s+' 分'+(s>=95?' · 完美！':s>=85?' · 唱得真好':s>=70?' · 还不错':' · 再来一次？'),2600);v.refresh()})}});
+
+/* ---------- 4 路边摊 ---------- */
+const KR_POCHA=[['tb','辣炒年糕','떡볶이',8],['ek','鱼饼汤','어묵',5],['tw','炸物拼盘','튀김',9],['gm','紫菜包饭','김밥',6],['ss','烤串','소떡소떡',4],['sd','烧酒（汽水版）','사이다',3]];
+app('krpocha',{t:'路边摊',e:'포장마차',icon:'menu',ri:'bowl',render(v,P){const S=KR.get('pocha',{qty:{},with:'',line:null,table:'',date:''});if(S.date!==today()){S.table='';S.line=null;S.date=today()}
+ const c=krWith(S);const tot=KR_POCHA.reduce((s,x)=>s+(S.qty[x[0]]||0)*x[3],0);
+ krShell(v,{kr:'포장마차',cn:'路边摊',en:'Pojangmacha',btns:krCb('more','more'),
+  body:'<div class="kcard" style="overflow:hidden"><div class="kst" style="height:26px;border-bottom:1.4px solid #141414"></div><div style="padding:14px 16px"><div class="kkr">tonight · '+hm(new Date())+'</div>'+
+   '<div style="font-size:14.5px;margin-top:6px;line-height:1.7">'+(S.line?'<b style="font-weight:500">'+esc(S.line.who)+'</b>：'+esc(S.line.t):'塑料帘子被风吹起来一点，锅里的年糕咕嘟咕嘟。<br>'+(c?'你和 '+esc(dn(c))+' 挤在小板凳上。':'你一个人坐在小板凳上。'))+'</div>'+
+   (S.table?'<div class="kmut" style="font-size:11.5px;margin-top:6px">桌上 · '+esc(S.table)+'</div>':'')+'</div></div>'+
+   '<div class="kkr" style="margin:14px 0 6px">with</div><div class="kchips">'+krWithChips(S,'with')+'</div>'+
+   '<div class="kkr" style="margin:14px 0 8px">menu ✦ 메뉴</div><div class="kcard" style="padding:2px 16px">'+KR_POCHA.map((x,i)=>{const q=S.qty[x[0]]||0;return '<div class="kmenu'+(i?' kdash':'')+'"><span class="ell" style="flex:1">'+x[1]+' <em>'+x[2]+'</em></span><b class="kit">◎'+x[3]+'</b>'+
+    '<button class="kpm'+(q?'':' off')+'" data-act="dec" data-k="'+x[0]+'">'+RI('minus',14)+'</button><span class="kqn">'+q+'</span><button class="kpm dk" data-act="inc" data-k="'+x[0]+'">'+RI('plus',14)+'</button></div>'}).join('')+'</div>'+
+   '<div class="kbtns"><button class="kbtn" data-act="order">点单 · ◎'+tot+'</button><button class="kbtn ol" data-act="talk">让TA说一句</button></div>',
+  foot:'「让TA说一句」才会调用模型'});
+ krBind(v);const save=()=>KR.set('pocha',S);
+ v.on('with',(el,d)=>{S.with=d.id;S.line=null;save();v.refresh()});
+ v.on('inc',(el,d)=>{S.qty[d.k]=(S.qty[d.k]||0)+1;save();v.refresh()});
+ v.on('dec',(el,d)=>{if(!S.qty[d.k])return;S.qty[d.k]--;save();v.refresh()});
+ v.on('more',()=>menu('路边摊',[{l:'收拾桌子（清空今晚）',fn:()=>{S.table='';S.line=null;S.qty={};save();v.refresh()}}]));
+ v.on('order',()=>{if(!tot)return toast('先点几样吧');if(!Eco.spend(tot,'路边摊'))return;const it=KR_POCHA.filter(x=>S.qty[x[0]]).map(x=>x[1]+(S.qty[x[0]]>1?'×'+S.qty[x[0]]:''));
+  S.table=(S.table?S.table+'、':'')+it.join('、');if(S.table.length>60)S.table='…'+S.table.slice(-58);S.qty={};save();Eco.log('krpocha','在路边摊点了'+it.join('、'));toast('端上来了 · 热乎乎的');v.refresh()});
+ v.on('talk',async()=>{const cc=krWith(S);const t=await krAsk(cc,'晚上，首尔街边的포장마차（路边摊），塑料帘子挡着风，你和'+meName()+'挤在小板凳上。'+(S.table?'桌上有：'+S.table+'。':'还没点东西。'),'对'+meName()+'说一句话，就一句，不超过30个字',120);
+  if(!t)return;S.line={who:dn(cc),t:krLine(t,60)};save();v.refresh()})}});
+
+/* ---------- 5 手帐贴纸 ---------- */
+const KR_STK={bow:'',heart:'dk',star:'',love:'',spark:'',cup:'dk',soft:'pill',dday:'round',note:'note',pola:'pola',tape:'tape',kr:'txt'};
+const KR_BG=[['kgi','格纹纸'],['kdt','波点纸'],['kln','横线纸'],['kck2','棋盘纸'],['kpl','白纸']];
+function krStkIn(k){const dd=rbDday(new Date());switch(k){case 'bow':return RI('bow',46);case 'heart':return RI('heart',24);case 'star':return RI('star',24);case 'love':return '<span class="kit" style="font-size:15px">love</span>';case 'spark':return RI('sparkle',26);case 'cup':return RI('cup',24);
+ case 'soft':return 'have a soft day';case 'dday':return '<span class="kit">D-'+dd.n+'</span>';case 'note':return '今天也辛苦了<br><span class="kmut">수고했어 ♡</span>';case 'pola':return '<div class="kck" style="height:62px"></div><div class="kit" style="font-size:11px;text-align:center;margin-top:4px">'+krMD(Date.now())+' snow</div>';case 'tape':return '';case 'kr':return '맛있었다 ♡'}return ''}
+function krTrayIn(k){return {bow:RI('bow',26),heart:RI('heart',22),star:RI('star',22),love:'<span class="kit" style="font-size:13px">love</span>',spark:RI('sparkle',22),cup:RI('cup',22),soft:'<span style="font-size:9px;line-height:1.1">soft<br>day</span>',dday:'<span class="kit" style="font-size:12px">D-day</span>',note:RI('note',22),pola:RI('photo',22),tape:'<span style="font-size:10px">胶带</span>',kr:'<span style="font-size:10px">맛있다</span>'}[k]}
+const krDecoPage=(bg,items)=>'<div class="kdeco '+bg+'">'+items.map(s=>'<div class="kstk k_'+s.k+' '+(KR_STK[s.k]||'')+'" data-id="'+s.id+'" style="left:'+s.x+'%;top:'+s.y+'%;transform:translate(-50%,-50%) rotate('+s.r+'deg)">'+krStkIn(s.k)+'</div>').join('')+'</div>';
+app('krdeco',{t:'手帐贴纸',e:'다꾸',icon:'diary',ri:'sticker',render(v,P){const S=KR.get('deco',{bg:0,cur:[],pages:[]});const bg=KR_BG[S.bg%KR_BG.length];
+ krShell(v,{kr:'다꾸',cn:'手帐贴纸',en:'Deco Diary',btns:krCb('book','book'),
+  body:'<div class="kdecow">'+krDecoPage(bg[0],S.cur)+(S.cur.length?'':'<div class="kdhint">点下面的贴纸贴上来<br>拖动摆位置 · 拖到纸外撕掉 · 轻点转一下</div>')+'</div>'+
+   '<div class="khd" style="margin:12px 0 8px"><span class="kkr">stickers · '+Object.keys(KR_STK).length+' · '+bg[1]+'</span><span style="display:flex;gap:6px"><button class="kchip" data-act="undo">'+RI('undo',14)+'撤销</button><button class="kchip" data-act="clear">清空</button></span></div>'+
+   '<div class="ktray">'+Object.keys(KR_STK).map((k,i)=>'<button data-act="put" data-k="'+k+'" class="'+(i%5===1?'dk':'')+'">'+krTrayIn(k)+'</button>').join('')+'</div>'+
+   '<div class="kbtns"><button class="kbtn ol" data-act="bg">胶带 / 纸</button><button class="kbtn" data-act="save">保存这一页</button></div>',
+  foot:'本子里有 '+S.pages.length+' 页 · 右上角翻看'});
+ krBind(v);const save=()=>KR.set('deco',S);
+ v.on('put',(el,d)=>{S.cur.push({id:uid(),k:d.k,x:krR(18,82),y:krR(16,84),r:krR(-12,12)});if(S.cur.length>40)S.cur.shift();save();v.refresh()});
+ v.on('undo',()=>{if(!S.cur.length)return toast('还没有贴纸');S.cur.pop();save();v.refresh()});
+ v.on('clear',()=>{if(!S.cur.length)return toast('已经是空白页了');S.cur=[];save();v.refresh()});
+ v.on('bg',()=>{S.bg=(S.bg+1)%KR_BG.length;save();toast('换成 '+KR_BG[S.bg][1]);v.refresh()});
+ v.on('save',()=>{if(!S.cur.length)return toast('先贴点什么吧');S.pages.unshift({id:uid(),ts:Date.now(),bg:bg[0],items:S.cur});S.pages=S.pages.slice(0,40);S.cur=[];save();Eco.log('krdeco','做了一页手帐');toast('存进本子了 · 换了一张新纸');v.refresh()});
+ v.on('book',()=>{const A=KR.get('deco',S).pages||[];sheet({title:'我的本子 · '+A.length+' 页',ok:null,cancel:'关闭',html:A.length?'<div class="kpages">'+A.map(p=>'<div><div class="kmini">'+krDecoPage(p.bg,p.items)+'</div><div style="display:flex;justify-content:space-between;align-items:center;margin-top:6px"><span class="ksc">'+krMD(p.ts)+'</span><span><button class="kchip" data-load="'+p.id+'" style="height:24px">拿出来</button> <button class="kchip" data-del="'+p.id+'" style="height:24px">删除</button></span></div></div>').join('')+'</div>':'<div class="kempty">本子还是空的。<br>贴好以后点「保存这一页」。</div>',
+  onMount(b,close){b.onclick=e=>{const x=e.target.closest('[data-del],[data-load]');if(!x)return;const S2=KR.get('deco',S);if(x.dataset.del){S2.pages=S2.pages.filter(z=>z.id!==x.dataset.del);toast('删掉了')}else{const p=S2.pages.find(z=>z.id===x.dataset.load);if(p){S2.cur=p.items.map(s=>Object.assign({},s,{id:uid()}));const bi=KR_BG.findIndex(z=>z[0]===p.bg);if(bi>=0)S2.bg=bi;toast('拿出来了 · 可以接着贴')}}KR.set('deco',S2);close();v.refresh()}}})});
+ const cv=$('.kdeco',v.body);if(!cv)return;let drag=null;
+ cv.addEventListener('pointerdown',e=>{const el=e.target.closest('.kstk');if(!el)return;e.preventDefault();const r=cv.getBoundingClientRect();drag={el,id:el.dataset.id,r,sx:e.clientX,sy:e.clientY,moved:false};try{el.setPointerCapture(e.pointerId)}catch(_){}el.classList.add('drag')});
+ cv.addEventListener('pointermove',e=>{if(!drag)return;if(Math.abs(e.clientX-drag.sx)+Math.abs(e.clientY-drag.sy)>4)drag.moved=true;if(!drag.moved)return;const x=(e.clientX-drag.r.left)/drag.r.width*100,y=(e.clientY-drag.r.top)/drag.r.height*100;drag.el.style.left=x+'%';drag.el.style.top=y+'%';drag.x=x;drag.y=y});
+ const up=()=>{if(!drag)return;const d=drag;drag=null;d.el.classList.remove('drag');const s=S.cur.find(z=>z.id===d.id);if(!s)return;
+  if(!d.moved){s.r=((s.r+15+180)%360)-180;S.cur=S.cur.filter(z=>z!==s).concat(s);save();v.refresh();return}
+  if(d.x<-4||d.x>104||d.y<-4||d.y>104){S.cur=S.cur.filter(z=>z!==s);save();toast('撕掉了');v.refresh();return}
+  s.x=Math.round(d.x*10)/10;s.y=Math.round(d.y*10)/10;save()};
+ cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up)}});
+
+/* ---------- 6 交换日记 ---------- */
+app('krdiary',{t:'交换日记',e:'교환일기',icon:'diary',ri:'note',render(v,P){const S=KR.get('diary',{cur:'',books:{},draft:{}});const cs=krCs();const c=cs.find(x=>x.id===S.cur)||cs[0]||null;
+ if(!c){krShell(v,{kr:'교환일기',cn:'交换日记',en:'Exchange Diary',body:krNoCs});krBind(v);return}
+ const B=S.books[c.id]||[];const last=B[B.length-1];const wait=last&&last.who==='me';const lastTa=B.filter(x=>x.who==='ta').slice(-1)[0];const myLast=wait?last:null;
+ const vol=k=>'vol.'+p2(k);
+ krShell(v,{kr:'교환일기',cn:'交换日记',en:'Exchange Diary',btns:krCb('pickb','plus',1),
+  body:'<div class="kchips sc" style="margin-bottom:12px">'+cs.slice(0,10).map(x=>krChip('book','和 '+esc(String(dn(x)).slice(0,5)),x.id===c.id,' data-id="'+esc(x.id)+'"')).join('')+'</div>'+
+   (wait?'<div class="kcard" style="padding:16px 18px;border-radius:20px"><div style="display:flex;justify-content:space-between"><span class="kit" style="font-size:14px">'+vol(B.length)+' · my turn</span><span class="ksc">'+krMD(myLast.ts)+'</span></div><div class="klined">'+esc(myLast.t).replace(/\n/g,'<br>')+'<br><span class="kmut">（交给 '+esc(dn(c))+' 啦 · 点「收回信」）</span></div></div>'
+    :'<div class="kcard" style="padding:16px 18px;border-radius:20px"><div style="display:flex;justify-content:space-between"><span class="kit" style="font-size:14px">'+vol(B.length+1)+' · my turn</span><span class="ksc">'+krMD(Date.now())+'</span></div><textarea class="kta" maxlength="600" placeholder="今天想写点什么…">'+esc(S.draft[c.id]||'')+'</textarea></div>')+
+   '<div style="display:flex;justify-content:center;margin:10px 0;color:#141414">'+RI('swap',20)+'</div>'+
+   (lastTa?'<div class="kcard dk" style="padding:16px 18px;border-radius:20px"><div style="display:flex;justify-content:space-between"><span class="kit" style="font-size:14px;opacity:.8">'+vol(B.indexOf(lastTa)+1)+' · '+esc(dn(c))+'</span><span style="font-size:11px;opacity:.6">'+krMD(lastTa.ts)+'</span></div><div style="margin-top:10px;font-size:14px;line-height:1.9;padding-right:22px">'+esc(lastTa.t).replace(/\n/g,'<br>')+'</div><div style="position:absolute;right:16px;bottom:12px">'+RI('bow',22)+'</div></div>'
+    :'<div class="kempty">这本本子还没有 '+esc(dn(c))+' 写的页。<br>你先写，交给TA，再点「收回信」。</div>')+
+   '<div class="kbtns">'+(wait?'<button class="kbtn" data-act="fetch">收回信</button>':'<button class="kbtn" data-act="hand">交给TA</button>')+'<button class="kbtn ol" data-act="list">翻看本子 '+B.length+'</button></div>',
+  foot:'交给TA之后，点一下才会收到回信'});
+ krBind(v);const save=()=>KR.set('diary',S);
+ const ta=$('.kta',v.body);if(ta)ta.oninput=()=>{S.draft[c.id]=ta.value;clearTimeout(P._t);P._t=setTimeout(save,400)};
+ v.on('book',(el,d)=>{S.cur=d.id;save();v.refresh()});
+ v.on('pickb',()=>menu('和谁写交换日记？',cs.map(x=>({l:dn(x),fn:()=>{S.cur=x.id;save();v.refresh()}}))));
+ v.on('hand',()=>{const t=(ta?ta.value:'').trim();if(!t)return toast('先写几句吧');(S.books[c.id]=S.books[c.id]||[]).push({id:uid(),who:'me',t,ts:Date.now()});S.draft[c.id]='';save();Eco.log('krdiary','把交换日记交给了'+dn(c));toast('交给 '+dn(c)+' 了 · 想看回信就点「收回信」',2600);v.refresh()});
+ v.on('fetch',async()=>{const prev=B.slice(-6).map(x=>(x.who==='me'?meName():c.name)+' 写的：\n'+x.t).join('\n\n');
+  const t=await krAsk(c,'你和'+meName()+'在写一本纸质的交换日记，两个人轮流写，一人一页。前面几页：\n\n'+prev,'轮到你写了。写一页你的日记，3到6行，像真人手写，有生活细节，可以回应TA写的内容。只输出日记正文',500);
+  if(!t)return;const S2=KR.get('diary',S);(S2.books[c.id]=S2.books[c.id]||[]).push({id:uid(),who:'ta',t:t.replace(/^[^：:\n]{1,8}[：:]\s*/,'').slice(0,600),ts:Date.now()});KR.set('diary',S2);Object.assign(S,S2);v.refresh()});
+ v.on('list',()=>{const A=(KR.get('diary',S).books[c.id]||[]).slice().reverse();sheet({title:'和 '+dn(c)+' 的本子 · '+A.length+' 页',ok:null,cancel:'关闭',html:A.length?A.map((x,i)=>'<div class="kcard'+(x.who==='ta'?' dk':'')+'" style="padding:14px 16px;margin-bottom:10px;border-radius:18px"><div style="display:flex;justify-content:space-between"><span class="kit" style="font-size:13px">vol.'+p2(A.length-i)+' · '+esc(x.who==='me'?meName():dn(c))+'</span><span style="font-size:11px;opacity:.6">'+krMD(x.ts)+'</span></div><div style="margin-top:8px;font-size:13.5px;line-height:1.8">'+esc(x.t).replace(/\n/g,'<br>')+'</div></div>').join(''):'<div class="kempty">本子还是空的</div>'})})}});
+
+/* ---------- 7 汉江散步 ---------- */
+const KR_BR=[[0,'汝矣岛'],[1.2,'麻浦大桥'],[2.4,'盘浦大桥'],[3.6,'铜雀大桥'],[4.8,'汉南大桥'],[6,'圣水大桥'],[7.2,'蚕室大桥']];
+const KR_WX=[['2°C','小雪'],['5°C','晴'],['-1°C','有风'],['3°C','多云'],['0°C','阴天']];
+const KR_LITTLE=['便利店买了一罐热的香蕉牛奶','有人在桥下弹吉他','捡到一片完整的雪花','一只小狗冲你摇尾巴','风把围巾吹起来了','看见有人在江边放风筝','桥上的灯一盏一盏亮了','路过一辆卖鲷鱼烧的小车','长椅上有人在吃炸鸡','江面上有一只鸭子','听见远处地铁过桥的声音','手机拍了一张晚霞','{w} 说桥上的风好大','和 {w} 分了一个鲷鱼烧','{w} 帮你把帽子戴正','{w} 走得比你慢半步','和 {w} 比谁先走到下一个路灯'];
+app('krwalk',{t:'汉江散步',e:'한강',icon:'walk',ri:'walk',render(v,P){let S=KR.get('walk',null);if(!S||S.date!==today())S={date:today(),steps:0,min:0,km:0,log:[],with:S?S.with:''};
+ const cs=krCs();const c=S.with==='solo'?null:(cs.find(x=>x.id===S.with)||cs[0]||null);const wx=KR_WX[hash(today())%KR_WX.length];
+ const br=KR_BR.filter(b=>S.km>=b[0]).slice(-1)[0];const f=(S.km%7.2)/7.2;const dx=Math.round(22+f*296);const dy=Math.round(124+10*Math.sin(dx/48));
+ krShell(v,{kr:'한강',cn:'汉江散步',en:'Han River',btns:krCb('reset','pin'),
+  body:'<div class="kcard kmap"><div class="kdt" style="position:absolute;inset:0"></div><svg viewBox="0 0 338 200" preserveAspectRatio="none" style="position:absolute;left:0;top:0;width:100%;height:100%"><path d="M-10 120 C60 90 120 150 190 118 S300 80 360 110 L360 160 C300 130 240 170 190 160 S60 140 -10 165Z" fill="#fff" stroke="#141414" stroke-width="1.4"/><path d="M40 80 L300 80" stroke="#141414" stroke-width="1.4" stroke-dasharray="4 4" fill="none"/>'+[70,130,190,250].map(x=>'<path d="M'+x+' 80 v40" stroke="#141414" stroke-width="1.4"/>').join('')+'</svg>'+
+   '<span class="kme" style="left:'+(dx/338*100).toFixed(1)+'%;top:'+dy+'px">'+esc(krMe())+'</span>'+(c?'<span class="kme ol" style="left:calc('+(dx/338*100).toFixed(1)+'% - 26px);top:'+(dy+6)+'px">'+esc(krMono(c))+'</span>':'')+
+   '<span class="kbrg">'+br[1]+' · '+S.km.toFixed(1)+'km</span><span class="kbrg r">模拟地图</span></div>'+
+   '<div class="kstat"><div class="kcard"><b>'+fmtN(S.steps)+'</b><span>步数</span></div><div class="kcard"><b>'+wx[0]+'</b><span>'+wx[1]+' · 模拟</span></div><div class="kcard"><b>'+S.min+'′</b><span>散步</span></div></div>'+
+   '<div class="kkr" style="margin:14px 0 4px">today’s little things · 모의</div>'+
+   (S.log.length?S.log.slice(-6).map((x,i)=>'<div class="klog'+(i?' kdash':'')+'"><span class="kit">'+x.t+'</span><span>'+esc(x.s)+'</span></div>').join(''):'<div class="kempty" style="padding:14px">还没出发 · 点「继续走」</div>')+
+   '<div class="kbtns"><button class="kbtn" data-act="walk">'+RI('walk',18)+'继续走</button><button class="kbtn ol" data-act="call">叫上 · '+esc(c?String(dn(c)).slice(0,4):'一个人')+'</button></div>',
+  foot:'步数、天气和路上的小事都是模拟的'});
+ krBind(v);const save=()=>KR.set('walk',S);
+ v.on('walk',()=>{const first=!S.steps;S.steps+=krR(380,880);S.min+=krR(4,9);S.km=Math.round((S.km+0.3+Math.random()*.4)*10)/10;
+  const pool=KR_LITTLE.filter(x=>c||!x.includes('{w}'));S.log.push({t:hm(new Date()),s:krPick(pool).replace('{w}',c?dn(c):'')});S.log=S.log.slice(-30);save();
+  if(first)Eco.log('krwalk','去汉江边散步'+(c?'，叫上了'+dn(c):''));if(S.steps>=3000)Eco.once('krwalk',5,'汉江散步 3000 步');v.refresh()});
+ v.on('call',()=>menu('叫上谁？',[{l:'一个人走',fn:()=>{S.with='solo';save();v.refresh()}}].concat(cs.map(x=>({l:dn(x),fn:()=>{S.with=x.id;save();v.refresh()}})))));
+ v.on('reset',async()=>{if(await confirmBox('今天的散步重新开始？','重新出发')){S={date:today(),steps:0,min:0,km:0,log:[],with:S.with};save();v.refresh()}})}});
+
+/* ---------- 8 今日运势 ---------- */
+const KR_LUCK=[['大吉','대길','今天想做的事，大胆去做就好。','有人会主动来找你说话。','白','围巾',3],['中吉','중길','慢慢来，好事在下午。','把房间的灯换成暖色。','黑','发卡',7],
+ ['小吉','작은 행운','今天适合给喜欢的人留一块蛋糕。','出门记得围巾，会有人夸你。','黑','发卡',7],['吉','길','普通的一天，也是很好的一天。','奖励自己一瓶香蕉牛奶。','灰','香蕉牛奶',2],
+ ['末吉','말길','有点小迷糊，出门前检查钥匙。','晚上会变好的。','白','钥匙扣',9],['小吉','작은 행운','想说的话写下来，明天再说也不迟。','会收到一条很可爱的消息。','黑','笔记本',5],
+ ['中吉','중길','适合整理桌面，也整理心情。','有一首歌会刚好戳到你。','灰','耳机',4],['大吉','대길','运气很好，记得抬头看看天。','今天的饭会特别好吃。','白','雨伞',8],
+ ['吉','길','别急，水壶慢慢烧开才好喝。','早点睡，梦会很软。','黑','马克杯',6],['末吉','말길','有点累也没关系，休息就是任务。','给自己点一份热的。','灰','暖宝宝',1],
+ ['中吉','중길','和朋友约一下，会很开心。','拍一张照片留作纪念。','黑','小卡',11],['小吉','작은 행운','今天说「谢谢」会被记很久。','口袋里会多出一枚硬币。','白','零钱包',0]];
+app('krluck',{t:'今日运势',e:'오늘의 운세',icon:'stars',ri:'sparkle',render(v,P){let S=KR.get('luck',null);if(!S||S.date!==today())S={date:today(),pend:true,pick:null,read:null,hist:S?S.hist||[]:[]};
+ const k=S.pick?KR_LUCK[S.pick.i]:null;const pats=['kck','','kgi'];
+ const cards=S.pend?[0,1,2].map(i=>'<button class="kfc'+(i===1?' dk':'')+'" data-act="flip" data-k="'+i+'" style="transform:rotate('+[-7,0,7][i]+'deg) translateY('+[10,0,10][i]+'px)">'+(i===1?RI('bow',34):'<div class="'+pats[i]+'"></div>')+'</button>').join('')
+  :'<button class="kfc" data-act="done" style="transform:rotate(-7deg) translateY(10px)"><div class="kck"></div></button><div class="kfc dk kflip"><div style="text-align:center"><div class="kit" style="font-size:15px">no.'+S.pick.no+'</div><div style="margin:8px 0">'+RI('bow',34)+'</div><div style="font-size:13px">'+k[0]+'</div></div></div><button class="kfc" data-act="done" style="transform:rotate(7deg) translateY(10px)"><div class="kgi"></div></button>';
+ krShell(v,{kr:'오늘의 운세',cn:'今日运势',en:'Fortune',btns:krCb('hist','sparkle'),
+  body:'<div class="kfcs">'+cards+'</div>'+(S.pend?'<div class="kmut" style="text-align:center;font-size:12px;margin-top:22px">'+(S.hist.some(h=>h.d===today())?'再抽一次 · 选一张翻开':'今天的免费一抽 · 选一张翻开')+'</div>':'')+
+   (k?'<div class="kcard" style="margin-top:26px;padding:16px 18px"><div style="display:flex;justify-content:space-between"><b style="font-weight:500;font-size:15px">'+k[0]+' · '+k[1]+'</b><span class="ksc">'+krMD(Date.now())+'</span></div><div style="font-size:13.5px;line-height:1.8;margin-top:8px">'+k[2]+'<br>'+k[3]+'</div><div class="kdash" style="margin:12px 0 10px"></div>'+
+    '<div style="display:flex;justify-content:space-between;font-size:12px"><span>幸运色 · '+k[4]+'</span><span>幸运物 · '+k[5]+'</span><span>幸运数字 · '+k[6]+'</span></div>'+
+    (S.read?'<div class="kdash" style="margin:12px 0 10px"></div><div style="font-size:13px;line-height:1.8"><b style="font-weight:500">'+esc(S.read.who)+'</b>：'+esc(S.read.t)+'</div>':'')+'</div>':'')+
+   '<div class="kbtns"><button class="kbtn" data-act="again">再抽一张 · ◎3</button><button class="kbtn ol" data-act="read">让TA帮我解读</button></div>',
+  foot:'娱乐用 · 每天免费抽一次 · 签文是本地随机的'});
+ krBind(v);const save=()=>KR.set('luck',S);
+ v.on('flip',()=>{const i=Math.floor(Math.random()*KR_LUCK.length);S.pick={i,no:krR(1,78)};S.pend=false;S.read=null;S.hist.unshift({d:today(),i,no:S.pick.no});S.hist=S.hist.slice(0,30);save();Eco.log('krluck','抽到了'+KR_LUCK[i][0]);v.refresh()});
+ v.on('done',()=>toast('今天已经抽过了 · 想再抽就点「再抽一张」'));
+ v.on('again',()=>{if(S.pend)return toast('先翻开一张吧');if(!Eco.spend(3,'再抽一张运势'))return;S.pend=true;S.read=null;save();v.refresh()});
+ v.on('read',()=>{if(!S.pick||S.pend)return toast(S.pick?'先翻开一张吧':'先翻一张牌');const cs=krCs();if(!cs.length)return toast('通讯录还是空的，先去微信里加个角色');if(!hasAPI())return toast('请先在 设置 → API 中连接');
+  const go=async c=>{const t=await krAsk(c,'你在陪'+meName()+'看TA今天抽到的运势签：'+k[0]+'。签文：'+k[2]+k[3]+'幸运色'+k[4]+'，幸运物'+k[5]+'，幸运数字'+k[6]+'。','用你的语气帮TA解读一下这支签，2到3句，轻松一点',260);if(!t)return;S.read={who:dn(c),t:t.replace(/\n+/g,' ').slice(0,160)};save();v.refresh()};
+  if(cs.length===1)go(cs[0]);else menu('让谁帮你解读？',cs.map(c=>({l:dn(c),fn:()=>go(c)})))});
+ v.on('hist',()=>sheet({title:'抽过的签',ok:null,cancel:'关闭',html:S.hist.length?S.hist.map((h,i)=>'<div class="klog'+(i?' kdash':'')+'"><span class="kit" style="width:64px">'+h.d.slice(5).replace('-','.')+'</span><span>no.'+h.no+' · '+KR_LUCK[h.i][0]+' · '+KR_LUCK[h.i][2]+'</span></div>').join(''):'<div class="kempty">还没有抽过</div>'}))}});
+
+/* ---------- 9 小卡收藏 ---------- */
+const KR_TH=['围裙','灯塔','读书','电车','雪天','下班路上','生日','睡衣','便利店','汉江','练歌房','围巾','自拍','咖啡'];
+const krRar=()=>{const r=Math.random();return r<.05?'SSR':r<.3?'SR':'R'};
+const krPC=(x,big)=>'<div class="kpc'+(big?' big':'')+' r'+x.r+'"><div class="'+x.pat+' kpcin"><span>'+esc(x.mono)+'</span>'+(x.r==='SSR'?'<i class="kpcs">'+RI('sparkle',14)+'</i>':'')+'</div></div>';
+app('krpc',{t:'小卡收藏',e:'포토카드',icon:'film',ri:'card',render(v,P){const S=KR.get('pc',{cards:[]});const f=P.f||'all';
+ const A=S.cards.filter(x=>f==='all'||x.r===f||x.cid===f);const cnt=r=>S.cards.filter(x=>x.r===r).length;
+ krShell(v,{kr:'포토카드',cn:'小卡收藏',en:'Photocards',btns:krCb('who','grid'),
+  body:'<div class="kchips sc" style="margin-bottom:14px">'+[['all','全部 '+S.cards.length],['SSR','SSR '+cnt('SSR')],['SR','SR '+cnt('SR')],['R','R '+cnt('R')]].map(x=>krChip('f',x[1],f===x[0],' data-f="'+x[0]+'"')).join('')+(['all','SSR','SR','R'].includes(f)?'':krChip('f',esc((S.cards.find(x=>x.cid===f)||{}).name||'')+' ×',true,' data-f="all"'))+'</div>'+
+   '<div class="kpcg">'+A.slice(0,60).map(x=>'<button data-act="see" data-id="'+x.id+'">'+krPC(x)+'<div class="kpct"><span class="ell">'+esc(x.name)+' · '+esc(x.theme)+'</span><em class="kit">'+x.r+'</em></div>'+(x.nw?'<i class="knew">NEW</i>':'')+'</button>').join('')+
+   '<button data-act="open"><div class="kpc kpcq"><span>?</span></div><div class="kpct"><span>未收集</span><em class="kit">—</em></div></button></div>'+
+   '<div class="kbtns"><button class="kbtn" data-act="open">'+RI('box',18)+'拆一包 · 3 张 · ◎10</button></div>',
+  foot:'卡面由页面绘制 · 不是真实周边'});
+ krBind(v);const save=()=>KR.set('pc',S);
+ v.on('f',(el,d)=>{P.f=d.f;v.refresh()});
+ v.on('who',()=>{const ids=[...new Set(S.cards.map(x=>x.cid))];if(!ids.length)return toast('还没有小卡，先拆一包');menu('按人看',[{l:'全部',fn:()=>{P.f='all';v.refresh()}}].concat(ids.map(id=>{const x=S.cards.find(z=>z.cid===id);return {l:x.name+' · '+S.cards.filter(z=>z.cid===id).length+' 张',fn:()=>{P.f=id;v.refresh()}}})))});
+ v.on('open',()=>{if(!Eco.spend(10,'拆一包小卡'))return;const cs=krCs();const pool=cs.length?cs.map(c=>({id:c.id,name:dn(c),mono:krMono(c)})):[{id:'me',name:meName(),mono:krMe()}];
+  S.cards.forEach(x=>x.nw=0);const got=[0,1,2].map(()=>{const c=krPick(pool);return {id:uid(),cid:c.id,name:String(c.name).slice(0,6),mono:c.mono,theme:krPick(KR_TH),pat:krPick(['kgi','kck','kdt','kst']),r:krRar(),ts:Date.now(),nw:1}});
+  S.cards=got.concat(S.cards).slice(0,300);save();Eco.log('krpc','拆了一包小卡'+(got.some(x=>x.r==='SSR')?'，出了 SSR！':''));v.refresh();
+  sheet({title:'拆开了 · 3 张',ok:null,cancel:'收好',html:'<div class="kpcg" style="padding:8px 0 14px">'+got.map(x=>'<div>'+krPC(x)+'<div class="kpct"><span class="ell">'+esc(x.name)+' · '+esc(x.theme)+'</span><em class="kit">'+x.r+'</em></div></div>').join('')+'</div>'})});
+ v.on('see',(el,d)=>{const x=S.cards.find(z=>z.id===d.id);if(!x)return;if(x.nw){x.nw=0;save()}sheet({title:x.name+' · '+x.theme,ok:null,cancel:'关闭',html:'<div style="display:flex;justify-content:center;padding:10px 0 6px">'+krPC(x,1)+'</div><div style="text-align:center;font-size:13px;line-height:1.9;padding-bottom:10px"><b class="kit" style="font-size:18px">'+x.r+'</b><br>'+esc(x.name)+' · '+esc(x.theme)+'<br><span class="kmut">'+krMD(x.ts)+' 拆到 · 页面绘制</span></div>'})})}});
+
+/* ---------- 10 告白信箱 ---------- */
+app('krpost',{t:'告白信箱',e:'우체통',icon:'penpal',ri:'letter',render(v,P){const S=KR.get('post',{ls:[]});const cs=krCs();const f=P.f||'all';const unread=S.ls.filter(x=>x.re&&!x.re.read).length;
+ const L=S.ls.filter(x=>f==='all'||(x.re&&!x.re.read));const nm=id=>{const c=cs.find(z=>z.id===id);return c?dn(c):'已删除的人'};
+ krShell(v,{kr:'우체통',cn:'告白信箱',en:'Mailbox',btns:krCb('write','plus',1),
+  body:'<div class="kbox"><div><i></i><span class="kit">post</span></div><b></b></div>'+
+   (L.length?L.map((x,i)=>'<div class="kcard klet"'+(i===0?' style="transform:rotate(-1deg)"':'')+'><div class="krow" style="justify-content:space-between"><span class="krow" style="gap:6px;font-size:13px">'+RI('letter',16)+(x.anon?'匿名':'我')+' · 寄给 '+esc(nm(x.to))+'</span><span class="ksc">'+krMD(x.ts)+'</span></div><div class="klt">'+esc(x.t)+'</div>'+
+    (!x.re?'<div style="text-align:right;margin-top:8px"><button class="kchip on" data-act="fetch" data-id="'+x.id+'">收信</button></div>':'')+(i===0?'<i class="ktape" style="right:20px;top:-8px;transform:rotate(4deg)"></i>':'')+'</div>'+
+    (x.re?(x.re.read?'<div class="kcard klet re"><div class="krow" style="justify-content:space-between"><span class="krow" style="gap:6px;font-size:13px">'+RI('letter',16)+esc(nm(x.to))+' · 回信</span><span class="ksc">'+krMD(x.re.ts)+'</span></div><div class="klt">'+esc(x.re.t).replace(/\n/g,'<br>')+'</div></div>'
+     :'<div class="kcard klet re un" data-act="openre" data-id="'+x.id+'"><div class="krow" style="justify-content:space-between"><span class="krow" style="gap:6px;font-size:13px">'+RI('letter',16)+'未拆 · 来自 '+esc(nm(x.to))+'</span><span class="ksc">'+krMD(x.re.ts)+'</span></div><div class="klt kmut">点一下拆开</div></div>'):'')).join('')
+    :'<div class="kempty">'+(f==='all'?'信箱还是空的。<br>写一封吧，可以匿名。':'没有未拆的回信')+'</div>')+
+   '<div class="kbtns"><button class="kbtn" data-act="write">写一封 · 可匿名</button><button class="kbtn ol" data-act="tog">'+(f==='all'?'未拆 '+unread:'看全部 '+S.ls.length)+'</button></div>',
+  foot:'回信需要点「收信」才会生成'});
+ krBind(v);const save=()=>KR.set('post',S);
+ v.on('tog',()=>{P.f=f==='all'?'un':'all';v.refresh()});
+ v.on('write',()=>{if(!cs.length)return toast('通讯录还是空的，先去微信里加个角色');formSheet({title:'写一封告白信',ok:'投进信箱',fields:[{k:'to',l:'寄给',t:'select',o:cs.map(c=>[c.id,dn(c)])},{k:'anon',l:'匿名寄出',t:'toggle'},{k:'t',l:'信的内容',t:'textarea',rows:5,req:1,ph:'其实……'}],data:{to:cs[0].id,anon:true},
+  onSave:x=>{S.ls.unshift({id:uid(),to:x.to,anon:!!x.anon,t:x.t.slice(0,600),ts:Date.now(),re:null});S.ls=S.ls.slice(0,80);save();Eco.log('krpost','往告白信箱投了一封信');toast('投进去了 · 想看回信就点「收信」');v.refresh()}})});
+ v.on('fetch',async(el,d)=>{const x=S.ls.find(z=>z.id===d.id);if(!x)return;const c=cs.find(z=>z.id===x.to);if(!c)return toast('这个人已经不在通讯录里了');
+  const t=await krAsk(c,x.anon?'你在告白信箱里收到一封匿名的告白信，不知道是谁写的（可以猜，但不能确定）：\n「'+x.t+'」':'你收到了'+meName()+'写给你的一封告白信：\n「'+x.t+'」','写一封简短的回信，2到4行，像真人写信，符合你的人设和你们的关系。只输出回信正文',400,x.anon);
+  if(!t)return;const S2=KR.get('post',S);const y=S2.ls.find(z=>z.id===x.id);if(!y)return;y.re={t:t.slice(0,600),ts:Date.now(),read:false};KR.set('post',S2);Object.assign(S,S2);toast('收到一封回信 · 点一下拆开');v.refresh()});
+ v.on('openre',(el,d)=>{const x=S.ls.find(z=>z.id===d.id);if(!x||!x.re)return;x.re.read=true;save();v.refresh()})}});
+
+/* ---------- 11 汗蒸房 ---------- */
+const KR_ROOM=[['黄土房','58°','出汗 · 放松'],['冰房','-2°','降温 · 清醒'],['盐房','45°','睡个午觉'],['休息区','24°','吃鸡蛋和甜米露']];
+const KR_JJ=['把毛巾叠成了羊角头','在冰房门口犹豫','抱着甜米露发呆','在盐房快睡着了','剥鸡蛋剥得很认真','躺在竹席上看天花板','在找最舒服的位置'];
+app('krjjim',{t:'汗蒸房',e:'찜질방',icon:'sento',ri:'steam',render(v,P){let S=KR.get('jjim',null);if(!S||S.date!==today())S={date:today(),room:0,left:900,end:0,eggs:0,lines:{}};
+ const rem=()=>S.end?Math.max(0,(S.end-Date.now())/1000):S.left;const run=!!S.end;const R=KR_ROOM[S.room];const cs=krCs().slice(0,3);const mmss=s=>p2(Math.floor(Math.ceil(s)/60))+':'+p2(Math.ceil(s)%60);
+ krShell(v,{kr:'찜질방',cn:'汗蒸房',en:'Jjimjilbang',btns:krCb('rst','steam'),
+  body:'<div class="kcard dk" style="padding:20px;text-align:center;border-radius:24px"><div class="kit" style="font-size:13px;opacity:.7">'+(run?'now relaxing':rem()<900?'paused':'ready')+'</div><div class="kjt">'+mmss(rem())+'</div><div style="font-size:12px;opacity:.6">'+R[0]+' · '+R[1]+'C · 模拟</div>'+
+   '<div class="kjb"><i style="width:'+((900-rem())/9).toFixed(1)+'%"></i></div><div class="kbtns" style="margin-top:16px"><button class="kbtn inv" data-act="tog">'+(run?'暂停':'开始放松')+'</button><button class="kbtn inv ol" data-act="rst">重来</button></div></div>'+
+   '<div class="khd" style="margin:16px 0 8px"><span class="kkr">rooms</span><span class="kkr">今天吃了 '+S.eggs+' 份烤鸡蛋</span></div>'+
+   '<div class="kroom">'+KR_ROOM.map((x,i)=>'<button class="kcard'+(i===S.room?' on':'')+'" data-act="room" data-i="'+i+'"><div style="display:flex;justify-content:space-between"><span>'+x[0]+'</span><em class="kit kmut">'+x[1]+'</em></div><div class="kmut" style="font-size:11px;margin-top:4px">'+x[2]+'</div></button>').join('')+'</div>'+
+   (cs.length?cs.map((c,i)=>'<div class="kcard krow kjc" data-act="talk" data-id="'+esc(c.id)+'"><span class="kav">'+esc(krMono(c))+'</span><div style="flex:1;min-width:0;font-size:13px;line-height:1.5">'+(S.lines[c.id]?'<b style="font-weight:500">'+esc(dn(c))+'</b>：'+esc(S.lines[c.id]):esc(dn(c))+' '+KR_JJ[hash(c.id+today())%KR_JJ.length])+'<div class="kmut" style="font-size:11px">点一下 · 让TA说话</div></div>'+RI('chev',14)+'</div>').join(''):'<div class="kempty" style="margin-top:12px;padding:14px">一个人来汗蒸也很好 · 通讯录里有人的话，这里能叫TA说话</div>')+
+   '<div class="kbtns"><button class="kbtn" data-act="egg">烤鸡蛋 + 甜米露 · ◎6</button></div>',
+  foot:'计时在页面里进行 · 离开页面也会接着算'});
+ krBind(v);const save=()=>KR.set('jjim',S);
+ v.every(()=>{const r=rem();const t=$('.kjt',v.body);if(t)t.textContent=mmss(r);const b=$('.kjb i',v.body);if(b)b.style.width=((900-r)/9).toFixed(1)+'%';
+  if(S.end&&r<=0){S.end=0;S.left=900;save();Eco.once('krjjim',5,'汗蒸房放松了 15 分钟');Eco.log('krjjim','在汗蒸房放松了 15 分钟');toast('15 分钟到啦 · 出来喝口甜米露');v.refresh()}},1000);
+ v.on('tog',()=>{if(S.end){S.left=rem();S.end=0}else{if(S.left<=0)S.left=900;S.end=Date.now()+S.left*1000}save();v.refresh()});
+ v.on('rst',()=>{S.end=0;S.left=900;save();v.refresh()});
+ v.on('room',(el,d)=>{S.room=+d.i;save();v.refresh()});
+ v.on('egg',()=>{if(!Eco.spend(6,'烤鸡蛋 + 甜米露'))return;S.eggs++;save();toast('热乎乎的 · 今天吃了 '+S.eggs+' 份');v.refresh()});
+ v.on('talk',async(el,d)=>{const c=krCs().find(z=>z.id===d.id);const t=await krAsk(c,'你和'+meName()+'在韩国的찜질방（汗蒸房），穿着同款汗蒸服，现在在'+R[0]+'（'+R[1]+'）。'+(S.eggs?'刚吃了烤鸡蛋、喝了甜米露。':''),'随口对'+meName()+'说一句话，就一句，不超过30个字',120);
+  if(!t)return;const S2=KR.get('jjim',S);S2.lines=S2.lines||{};S2.lines[c.id]=krLine(t,60);KR.set('jjim',S2);Object.assign(S,S2);v.refresh()})}});
+
+/* ---------- 12 泡泡 ---------- */
+app('krbubble',{t:'泡泡',e:'버블',icon:'msg',ri:'bubble',render(v,P){const S=KR.get('bubble',{cur:'',m:{},likes:{},seen:{}});const cs=krCs();const c=cs.find(x=>x.id===S.cur)||cs[0]||null;
+ if(!c){krShell(v,{kr:'버블',cn:'泡泡',en:'Bubble',body:krNoCs});krBind(v);return}
+ const M=S.m[c.id]||[];const lastTa=M.filter(x=>!x.me).slice(-1)[0];const un=id=>(S.m[id]||[]).some(x=>!x.me&&x.ts>(S.seen[id]||0));
+ if(un(c.id)){S.seen[c.id]=Date.now();KR.set('bubble',S)}
+ krShell(v,{kr:'버블',cn:'泡泡',en:'Bubble',btns:krCb('more','more'),
+  body:'<div class="kavs">'+cs.slice(0,12).map(x=>'<button data-act="pick" data-id="'+esc(x.id)+'"><span class="kav big'+(x.id===c.id?' dk':'')+'">'+esc(krMono(x))+(un(x.id)?'<i></i>':'')+'</span><em class="ell">'+esc(String(dn(x)).slice(0,4))+'</em></button>').join('')+'</div>'+
+   '<div class="kcard" style="padding:14px 16px;border-radius:20px"><div class="krow" style="gap:8px"><b style="font-weight:500;font-size:14px" class="ell">'+esc(dn(c))+'</b><span class="ksc">private letter'+(lastTa?' · '+hm(lastTa.ts):'')+'</span></div>'+
+   '<div class="kbub">'+(M.length?M.slice(-14).map(x=>'<span class="'+(x.me?'me':'')+'">'+esc(x.t)+'</span>').join(''):'<div class="kmut" style="font-size:12.5px">还没有泡泡</div>')+'</div>'+
+   '<div class="kdash" style="margin:12px 0 10px"></div><div style="display:flex;justify-content:space-between;align-items:center;font-size:12px"><button class="krow kmut" data-act="like" style="gap:4px">'+RI('heart',14)+' '+(S.likes[c.id]||0)+'</button><span>回一句 · 字数 ≤ 40</span></div>'+
+   '<div class="kreply"><input class="kin" maxlength="40" placeholder="回 '+esc(String(dn(c)).slice(0,6))+' 一句…"><button data-act="send">'+RI('send',16)+'</button></div></div>'+
+   '<div class="kcard krow" style="margin-top:10px;padding:12px 16px;border-style:dashed"><span style="flex:1;font-size:13px;color:#999" class="ell">'+(lastTa?'想看 '+esc(dn(c))+' 的新泡泡？':esc(dn(c))+' 还没有发泡泡')+'</span><button class="kchip on" data-act="get" style="margin:0">点一下收一条</button></div>',
+  foot:'TA 不会自己发 · 点「收一条」才会生成'});
+ krBind(v);const save=()=>KR.set('bubble',S);
+ v.on('pick',(el,d)=>{S.cur=d.id;save();v.refresh()});
+ v.on('like',()=>{S.likes[c.id]=(S.likes[c.id]||0)+1;save();v.refresh()});
+ v.on('more',()=>menu('泡泡',[{l:'清空和 '+dn(c)+' 的泡泡',danger:true,fn:async()=>{if(await confirmBox('清空后无法恢复。确定吗？','清空',true)){delete S.m[c.id];save();v.refresh()}}}]));
+ v.on('send',()=>{const i=$('.kin',v.body);const t=(i&&i.value||'').trim().slice(0,40);if(!t)return toast('先写一句');(S.m[c.id]=S.m[c.id]||[]).push({id:uid(),t,ts:Date.now(),me:1});S.m[c.id]=S.m[c.id].slice(-200);save();v.refresh()});
+ const inp=$('.kin',v.body);if(inp)inp.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();v.acts.send()}};
+ v.on('get',async()=>{const hist=M.slice(-8).map(x=>(x.me?meName():c.name)+'：'+x.t).join('\n');
+  const t=await krAsk(c,'你在用一个叫 Bubble 的私信软件给'+meName()+'发泡泡消息（像偶像给粉丝发的私信，但你们本来就认识）。'+(hist?'最近的泡泡：\n'+hist:'这是你发的第一条泡泡。'),'发一条泡泡消息，一两句，口语，有生活感，总共不超过40个字。两句的话分两行',160);
+  if(!t)return;const S2=KR.get('bubble',S);const arr=S2.m[c.id]=S2.m[c.id]||[];String(t).split('\n').map(s=>s.trim().replace(/^[^：:]{1,8}[：:]\s*/,'')).filter(Boolean).slice(0,2).forEach(s=>arr.push({id:uid(),t:s.slice(0,60),ts:Date.now()}));S2.m[c.id]=arr.slice(-200);S2.seen[c.id]=Date.now();KR.set('bubble',S2);Object.assign(S,S2);v.refresh()})}});
 /* ================= boot ================= */
 function boot(){
  if(/[?&]sim\b/.test(location.search))document.body.classList.add('sim');
